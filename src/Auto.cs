@@ -60,11 +60,11 @@ class Auto {
     if (connected) {
       wasConnected = true; if (touched || (now - freed).TotalSeconds > 8) truce = false; // until then, a connection already under way is undone
       if (Phone.Picked() && !Audio.Recording()) Truce();
-      if (truce && !Audio.Recording()) { try { Bt.PauseMedia(); } catch { } Audio.Bluetooth(false); if (!Wait(false)) Diary.Write("did not let go"); }
+      if (truce && !Audio.Recording()) LetGo();
       return;
     }
 
-    if (wasConnected) { wasConnected = false; lost = now; if (!ManualOff) Diary.Write("gone"); }
+    if (wasConnected) { wasConnected = false; lost = now; Phone.Left(); if (!ManualOff) Diary.Write("gone"); }
     if (Phone.Picked()) Truce();
     if (ManualOff || s.Out != null && s.Out.Head && !s.Out.Air) return; // you are listening on other headphones
     if (truce && touched) Hungry();
@@ -79,6 +79,12 @@ class Auto {
 
   // You picked up the phone: the AirPods are its own until you touch the PC again.
   void Truce() { truce = true; freed = DateTime.Now; Interlocked.Exchange(ref hungry, 0); Diary.Write("phone picked up"); }
+  // Pausing can be slow: it gets a moment's head start, so the sound doesn't jump to the speakers, and no more.
+  void LetGo() {
+    var start = DateTime.Now; var pause = new Thread(() => { try { Bt.PauseMedia(); } catch { } }) { IsBackground = true }; pause.SetApartmentState(ApartmentState.MTA); pause.Start(); pause.Join(200);
+    double asked = (DateTime.Now - start).TotalSeconds; Audio.Bluetooth(false); double told = (DateTime.Now - start).TotalSeconds; bool off = Wait(false);
+    Diary.Write(string.Format(System.Globalization.CultureInfo.InvariantCulture, off ? "let go {0:F1} {1:F1} {2:F1}" : "did not let go", asked, told, (DateTime.Now - start).TotalSeconds));
+  }
   void Release() {
     if (Audio.Peak() > Silence) { Bt.PauseMedia(); bool quiet = false; for (int i = 0; i < 4 && !quiet; i++) quiet = Audio.Peak() <= Silence; if (!quiet) return; } // or the sound would jump to the speakers
     Audio.Bluetooth(false); Wait(false);

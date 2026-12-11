@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Pick up your iPhone and the AirPods go as soon as its screen lights up. The iPad still waits for you to unlock it.
+- The PC lets go of the AirPods in a fraction of a second, not up to three.
+- Hop no longer misses your iPhone when its signal dips for a moment, and no longer listens to iPhones when it can't hear your AirPods.
+
 ## 0.3.0 (2026-12-11)
 
 - Unlock your iPhone or iPad and Hop lets the AirPods go at once; touch the PC and they come right back. The last one you touch wins, except during a call on the PC.

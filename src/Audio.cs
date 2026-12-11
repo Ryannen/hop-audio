@@ -241,14 +241,18 @@ static class Audio {
   public static bool CanKs(string id) { return KsOf(id) != null; }
   // One-shot Bluetooth audio request: 0 = reconnect, 1 = disconnect. Returns how many devices accepted it.
   public static int Bluetooth(bool connect) {
-    int ok = 0;
-    foreach (var e in Endpoints().Where(x => x.Air && x.State != 4)) {
-      try {
-        var k = KsOf(e.Id); if (k == null) continue;
-        var p = new KsProp { Set = new Guid("7FA06C40-B8F6-4C7E-8556-E8C33A12E54D"), Id = connect ? 0 : 1, Flags = 1 };
-        int r; if (k.KsProperty(ref p, Marshal.SizeOf(typeof(KsProp)), IntPtr.Zero, 0, out r) >= 0) ok++;
-      } catch { }
-    }
+    var ids = Endpoints().Where(x => x.Air && x.State != 4).Select(x => x.Id).ToList(); if (connect) return ids.Count(id => Ask(id, true));
+    // Music and calls are two connections, and Windows can take a second or more to drop each: both at the same time.
+    int ok = 0; var all = ids.Select(id => new System.Threading.Thread(() => { if (Ask(id, false)) System.Threading.Interlocked.Increment(ref ok); }) { IsBackground = true }).ToList();
+    foreach (var t in all) { t.SetApartmentState(System.Threading.ApartmentState.MTA); t.Start(); }
+    foreach (var t in all) t.Join(5000);
     return ok;
+  }
+  static bool Ask(string id, bool connect) {
+    try {
+      var k = KsOf(id); if (k == null) return false;
+      var p = new KsProp { Set = new Guid("7FA06C40-B8F6-4C7E-8556-E8C33A12E54D"), Id = connect ? 0 : 1, Flags = 1 };
+      int r; return k.KsProperty(ref p, Marshal.SizeOf(typeof(KsProp)), IntPtr.Zero, 0, out r) >= 0;
+    } catch { return false; }
   }
 }
