@@ -173,19 +173,30 @@ static class Audio {
   // True while any app records from any microphone: a call or an online lesson.
   public static bool Recording() { return Endpoints().Any(e => e.Flow == 1 && e.State == 1 && Users(e.Id).Count > 0); }
 
+  // Takes the microphone in exclusive mode, which disconnects every other app from it, then lets go.
+  public static bool Cut(string id) {
+    foreach (int rate in new[] { 16000, 8000 }) { // the two Bluetooth call formats
+      var c = Client(id); if (c == null) return false;
+      IntPtr f = Marshal.AllocCoTaskMem(18); // 16-bit mono
+      Marshal.WriteInt16(f, 0, 1); Marshal.WriteInt16(f, 2, 1); Marshal.WriteInt32(f, 4, rate); Marshal.WriteInt32(f, 8, rate * 2); Marshal.WriteInt16(f, 12, 2); Marshal.WriteInt16(f, 14, 16); Marshal.WriteInt16(f, 16, 0);
+      try { if (c.Initialize(1, 0, 100000, 100000, f, IntPtr.Zero) == 0) { c.Start(); c.Stop(); return true; } } finally { Marshal.FreeCoTaskMem(f); Marshal.FinalReleaseComObject(c); }
+    }
+    return false;
+  }
   public static IClient Client(string id) { return Act<IClient>(Dev(id)); }
   public static float Level(string id) { var v = Act<IVol>(Dev(id)); float x = -1; if (v != null) v.GetScalar(out x); return x; }
   public static void SetLevel(string id, float x) { var v = Act<IVol>(Dev(id)); Guid g = Guid.Empty; if (v != null) v.SetScalar(x, ref g); }
   // Call: speak through the AirPods. Music: speak through the PC, so the sound stays in high quality.
-  // Only the default microphone changes. Hiding the AirPods microphone would also cut their sound for a moment,
-  // and would leave a browser call without a voice.
+  // In Music the AirPods microphone does not exist for Windows: whatever app was using it, the sound is music.
   public static string SetMode(Snap s, bool call) {
     Route.CallMode = call;
     if (call) {
-      if (!s.MicOn) { Visible(s.Mic.Id, true); for (int i = 0; i < 10 && !Read().MicOn; i++) System.Threading.Thread.Sleep(300); }
+      if (!Read().MicOn) { Route.Shield(); Visible(s.Mic.Id, true); Route.HiddenMic = ""; for (int i = 0; i < 10 && !Read().MicOn; i++) System.Threading.Thread.Sleep(300); }
       return SetDefault(s.Mic.Id) ? null : L.T("errAirMic");
     }
-    return s.PcMic != null && SetDefault(s.PcMic.Id) ? null : L.T("errPcMic");
+    bool ok = s.PcMic != null && SetDefault(s.PcMic.Id);
+    if (s.MicOn) Route.DropMic(s.Mic.Id);
+    return ok ? null : L.T("errPcMic");
   }
   public static bool SetDefault(string id) { var p = Pol(); return (p.SetDefaultEndpoint(id, 0) | p.SetDefaultEndpoint(id, 1) | p.SetDefaultEndpoint(id, 2)) == 0; }
   public static int Visible(string id, bool on) { return Pol().SetEndpointVisibility(id, on ? 1 : 0); }

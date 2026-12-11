@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-11)
 
+- Music now always wins: apps still using the AirPods microphone are cut off, and it stays hidden from Windows until you choose Calls.
+- Calls no longer gets quieter each time.
 - Hop is now open source, under the GPLv3. This applies to all earlier versions too.
 
 ## 0.1.1 (2026-12-11)
