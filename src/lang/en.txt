@@ -67,3 +67,4 @@ btSearch=Search the Web…
 btFail=Couldn't install the driver. Nothing has changed.
 btAdvice=Without it, Hop may not work at its best.
 btSkip=Continue Anyway
+anc=Press and hold the stem to switch between Noise Cancellation and Transparency.

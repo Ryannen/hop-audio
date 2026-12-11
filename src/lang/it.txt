@@ -67,3 +67,4 @@ btSearch=Cerca sul web…
 btFail=Impossibile installare il driver. Non è cambiato nulla.
 btAdvice=Senza, Hop potrebbe non funzionare al meglio.
 btSkip=Continua comunque
+anc=Tieni premuto lo stelo per passare da Cancellazione rumore a Trasparenza.

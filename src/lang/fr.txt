@@ -67,3 +67,4 @@ btSearch=Rechercher sur le Web…
 btFail=Impossible d'installer le pilote. Rien n'a changé.
 btAdvice=Sans lui, Hop risque de ne pas fonctionner au mieux.
 btSkip=Continuer quand même
+anc=Maintenez la tige pour passer de la réduction de bruit au mode Transparence.

@@ -5,10 +5,10 @@
 - The AirPods in the window look like yours: AirPods, AirPods Pro or AirPods Max.
 - Update Bluetooth: Hop finds the right driver for your adapter in Microsoft's catalog, checks it and installs it if you say yes. If there isn't one, it opens a web search for your PC. Hop also checks on its own, about once a month, and you can always continue without updating.
 - Pairing is automatic: Hop looks for your AirPods and pairs them as soon as it sees them.
-- Boost (experimental): an effect that's already part of Windows, to bring out voices and details.
 - The battery shows up at once when the AirPods connect.
 - Test Headphones: right, left, then all around you.
 - A shorter menu.
+- On models with noise cancellation, a small ANC label shows how to switch it.
 
 ## 0.2.0 (2026-12-11)
 

@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Hop icon"></p>
 <h1 align="center">Hop</h1>
 <p align="center">Connect AirPods to a Windows PC. For real.</p>
-<p align="center"><img src="docs/screenshot.png" width="400" alt="The Hop window: your AirPods, their battery and the sound output"></p>
+<p align="center"><img src="docs/hop.gif" width="400" alt="Hop pairing, connecting and following the AirPods in and out of your ears"></p>
 
 Hop is an app I made to (actually) connect AirPods to a Windows PC.
 

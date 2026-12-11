@@ -104,7 +104,7 @@ class App {
     G<Button>("BtnConn").Click += (s, e) => { if (snap.Music == null) Panel("Pair"); else Connect(true); };
     G<Button>("BtnFix").Click += (s, e) => { Fix(); pollKick.Set(); }; G<Button>("BtnDriverGo").Click += (s, e) => driverGo();
     G<Slider>("Vol").ValueChanged += (s, e) => { if (rendering) return; volTouched = DateTime.Now; if (snap.Mute) Audio.SetMute(snap.Mute = false); Audio.SetVol((float)(e.NewValue / 100)); };
-    G<CheckBox>("ChkBoost").IsChecked = Boost.On; G<CheckBox>("ChkBoost").Click += (s, e) => Boost.On = G<CheckBox>("ChkBoost").IsChecked == true; // applied within half a second
+    G<System.Windows.Controls.ToolTip>("AncTip").Opened += (s, e) => { foreach (var f in new[] { "FingerL", "FingerR" }) G<TranslateTransform>(f).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, f == "FingerL" ? 6 : -6, TimeSpan.FromSeconds(0.5)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }); }; // the fingers press the stem
     G<Button>("BtnAuto").Click += (s, e) => { var t = G<System.Windows.Controls.ToolTip>("AutoTip"); t.PlacementTarget = G<Button>("BtnAuto"); t.IsOpen = true; };
     w.IsVisibleChanged += (s, e) => { visible = w.IsVisible; pollKick.Set(); battKick.Set(); };
     w.Closing += (s, e) => { if (!exiting && shot == null) { e.Cancel = true; w.Hide(); } else Quit(); }; // it keeps working near the clock
@@ -225,7 +225,7 @@ class App {
       ShowConnect(s); if (s.Music == null && !noPair && shot == null && w.IsVisible && G<Border>("PairPanel").Visibility != Visibility.Visible) Panel("Pair"); // nothing paired yet: that is the one thing to do
       bool used = s.Connected && s.MicUsers.Count > 0; var mic = G<TextBlock>("CallIcon"); // an app is using the AirPods microphone: the sound is call quality
       mic.Visibility = used ? Visibility.Visible : Visibility.Collapsed; mic.ToolTip = used ? L.F("using", string.Join(", ", s.MicUsers)) : null;
-      G<Grid>("BoostRow").Visibility = s.Connected && s.OutAir ? Visibility.Visible : Visibility.Collapsed;
+      G<Border>("AncBadge").Visibility = s.Connected && (s.Music.Model.Contains("Pro") || s.Music.Model.EndsWith("ANC")) ? Visibility.Visible : Visibility.Collapsed; // how to switch it, on the models that have it
       ShowCallQuality(s, used); RenderOutputs(s); LampUpdate(s);
       G<Slider>("Vol").Tag = s.Mute ? "\uE74F" : "\uE767"; G<Slider>("Vol").Opacity = s.Mute ? 0.5 : 1;
       if (s.Vol >= 0 && (DateTime.Now - volTouched).TotalSeconds > 1.5) G<Slider>("Vol").Value = Math.Round(s.Vol * 100);
@@ -303,9 +303,9 @@ class App {
     if (tray != null) tray.Icon = off ? trayOff : trayOn;
     // Without the battery levels the AirPods come down into the space they leave: first the levels fade, then the AirPods move. And the other way round.
     var time = TimeSpan.FromSeconds(0.28); var ease = new CubicEase { EasingMode = EasingMode.EaseOut }; var wait = TimeSpan.FromSeconds(rings != ringsWere ? 0.1 : 0);
-    foreach (var side in new[] { "L", "R" }) {
-      bool on = (s & (side == "L" ? 1 : 2)) != 0;
-      G<Canvas>("Bud" + side).BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(on ? 1 : 0.22, time) { EasingFunction = ease });
+    foreach (var side in new[] { "L", "R", "C" }) { // the case follows the AirPods
+      bool on = (s & (side == "L" ? 1 : side == "R" ? 2 : 3)) != 0;
+      G<FrameworkElement>("Bud" + side).BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(on ? 1 : 0.22, time) { EasingFunction = ease });
       G<TranslateTransform>("Bud" + side + "Move").BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation((rings ? 0 : 34) + (on || s == 0 ? 0 : 6), time) { EasingFunction = ease, BeginTime = rings ? TimeSpan.Zero : wait });
     }
     foreach (var side in new[] { "L", "R", "C" }) G<Grid>(side + "Ring").BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(rings ? 1 : 0, TimeSpan.FromSeconds(0.16)) { BeginTime = rings ? wait : TimeSpan.Zero });
@@ -322,7 +322,7 @@ class App {
   // Its own name; below, the model and whether it is connected.
   void ShowName(Snap s) {
     var e = s.Music; string name = e == null ? "AirPods" : shot != null ? "My AirPods" : e.Given; G<TextBlock>("TxtName").Text = name;
-    string m = e == null ? "" : e.Model, look = m.Contains("Max") ? "Max" : m.Contains("Pro") ? "Pro" : m == "AirPods 3" || m == "AirPods 4" ? "Short" : m == "AirPods" || m == "AirPods 2" ? "Classic" : "Pro";
+    string m = e == null ? "" : e.Model, look = m.Contains("Max") ? "Max" : m.Contains("Pro") ? "Pro" : m == "AirPods 3" || m.StartsWith("AirPods 4") ? "Short" : m == "AirPods" || m == "AirPods 2" ? "Classic" : "Pro";
     G<Image>("PodL").Source = G<Image>("PodR").Source = (ImageSource)w.FindResource(look); G<TextBlock>("LetterL").Visibility = look == "Max" ? Visibility.Collapsed : Visibility.Visible;
     G<TextBlock>("TxtState").Text = (e == null || e.Model == "" || e.Model == name ? "" : e.Model + " · ") + L.T(s.Connected ? "connected" : e == null ? "unpaired" : "disconnected");
   }
@@ -413,7 +413,7 @@ class App {
     playing = true;
     Loop(() => { var wave = Chime.Wave(); Ui(() => {
       if (!playing) return; EndTest(); playing = true; player = new SoundPlayer(wave); player.Play(); var start = DateTime.Now; testClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.1) };
-      testClock.Tick += (s, e) => { double t = (DateTime.Now - start).TotalSeconds; int part = t < Chime.Left ? 2 : t < Chime.Both ? 1 : 3; if (t > Chime.Length) EndTest(); else if (part != testing) { testing = part; ShowEar(); } };
+      testClock.Tick += (s, e) => { double t = (DateTime.Now - start).TotalSeconds - Chime.Lead; int part = t < Chime.Left ? 2 : t < Chime.Both ? 1 : 3; if (t > Chime.Length) EndTest(); else if (part != testing) { testing = part; ShowEar(); } };
       testClock.Start();
     }); });
   }

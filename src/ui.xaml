@@ -34,13 +34,6 @@
         <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="8" Padding="11,8"><ContentPresenter/></Border>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="CheckBox">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-        <Border x:Name="b" Width="40" Height="24" CornerRadius="12" Background="#3A3A40"><Ellipse x:Name="k" Width="18" Height="18" Fill="#F2F3F5" HorizontalAlignment="Left" Margin="3,0"/></Border>
-        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#F2F3F5"/><Setter TargetName="k" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="k" Property="Fill" Value="#0B0B0D"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
     <Style x:Key="Address" TargetType="TextBox">
       <Setter Property="IsReadOnly" Value="True"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="#A3A8B3"/><Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="11"/>
@@ -154,7 +147,7 @@
             </Grid>
           </StackPanel>
           <StackPanel x:Name="CellC" Width="92" ToolTip="@case" Background="Transparent" Visibility="Collapsed">
-            <Grid Height="78"><Border Width="62" Height="51" CornerRadius="18" Background="#F2F3F5"><Grid><Border Height="1.5" Background="#8E929B" VerticalAlignment="Top" Margin="0,15,0,0"/><Ellipse Width="4" Height="4" Fill="#8E929B" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid></Border></Grid>
+            <Grid x:Name="BudC" Height="78"><Grid.RenderTransform><TranslateTransform x:Name="BudCMove"/></Grid.RenderTransform><Border Width="62" Height="50" CornerRadius="18"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6"><GradientStop Color="#FFFFFF"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D2D5DC" Offset="1"/></LinearGradientBrush></Border.Background><Grid><Border Height="1.2" Background="#B4B8C1" VerticalAlignment="Top" Margin="0,16,0,0"/><Ellipse Width="3.6" Height="3.6" Fill="#9A9EA8" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid></Border></Grid>
             <Grid x:Name="CRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="CArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
               <TextBlock x:Name="CT" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -163,7 +156,15 @@
           </StackPanel>
       </StackPanel>
       <TextBlock x:Name="TxtName" Text="AirPods" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,20,0,0"/>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"><Ellipse x:Name="Lamp" Width="8" Height="8" Margin="0,2,7,0"/><TextBlock x:Name="TxtState" Style="{StaticResource Muted}" FontSize="13"/><TextBlock x:Name="CallIcon" Style="{StaticResource Icon}" FontSize="13" Margin="8,1,0,0" Padding="2" Text="&#xE720;" Visibility="Collapsed"/></StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"><Ellipse x:Name="Lamp" Width="8" Height="8" Margin="0,2,7,0"/><TextBlock x:Name="TxtState" Style="{StaticResource Muted}" FontSize="13"/><TextBlock x:Name="CallIcon" Style="{StaticResource Icon}" FontSize="13" Margin="8,1,0,0" Padding="2" Text="&#xE720;" Visibility="Collapsed"/><Border x:Name="AncBadge" BorderBrush="#7A808D" BorderThickness="1" CornerRadius="4" Padding="4,0,4,1" Margin="8,1,0,0" VerticalAlignment="Center" Background="Transparent" Cursor="Help" Visibility="Collapsed" ToolTipService.InitialShowDelay="80" ToolTipService.ShowDuration="30000"><TextBlock Text="ANC" FontSize="9" FontWeight="SemiBold" Foreground="#A3A8B3"/>
+        <Border.ToolTip><ToolTip x:Name="AncTip"><StackPanel Width="190">
+          <Canvas Width="150" Height="124" Margin="0,4,0,6">
+            <Image Canvas.Left="52" Canvas.Top="4" Width="85" Height="115" Source="{StaticResource Pro}"/>
+            <Rectangle Canvas.Left="-1" Canvas.Top="76" Width="50" Height="22" RadiusX="11" RadiusY="11" Fill="#3A3B41" Stroke="#A3A8B3" StrokeThickness="1.3"><Rectangle.RenderTransform><TranslateTransform x:Name="FingerL"/></Rectangle.RenderTransform></Rectangle>
+            <Rectangle Canvas.Left="86" Canvas.Top="76" Width="50" Height="22" RadiusX="11" RadiusY="11" Fill="#3A3B41" Stroke="#A3A8B3" StrokeThickness="1.3"><Rectangle.RenderTransform><TranslateTransform x:Name="FingerR"/></Rectangle.RenderTransform></Rectangle>
+          </Canvas>
+          <TextBlock TextWrapping="Wrap" TextAlignment="Center" LineHeight="17" Text="@anc"/>
+        </StackPanel></ToolTip></Border.ToolTip></Border></StackPanel>
       <Button x:Name="BtnConn" Background="#F2F3F5" Foreground="#0B0B0D" HorizontalAlignment="Center" MinWidth="150" Margin="0,18,0,0" Visibility="Collapsed"/>
 
       <StackPanel x:Name="CallBox" Margin="0,12,0,0" Visibility="Collapsed">
@@ -176,7 +177,6 @@
         <StackPanel x:Name="OutList"/>
         <Border Height="1" Background="#2A2A2F" Margin="12,4"/>
         <Slider x:Name="Vol" Maximum="100" LargeChange="5" Margin="8,8,8,8" IsMoveToPointEnabled="True" AutomationProperties.Name="@volume"/>
-        <Grid x:Name="BoostRow" Margin="12,4,12,10" Visibility="Collapsed"><TextBlock Text="Boost" VerticalAlignment="Center"/><CheckBox x:Name="ChkBoost" HorizontalAlignment="Right" AutomationProperties.Name="Boost"/></Grid>
       </StackPanel></Border>
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">

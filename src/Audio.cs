@@ -99,7 +99,7 @@ static class Audio {
 
   // Apple's Bluetooth product ids.
   static readonly Dictionary<string, string> Models = new Dictionary<string, string> {
-    { "2002", "AirPods" }, { "200F", "AirPods 2" }, { "2013", "AirPods 3" }, { "2019", "AirPods 4" }, { "201B", "AirPods 4" },
+    { "2002", "AirPods" }, { "200F", "AirPods 2" }, { "2013", "AirPods 3" }, { "2019", "AirPods 4" }, { "201B", "AirPods 4 ANC" },
     { "200E", "AirPods Pro" }, { "2014", "AirPods Pro 2" }, { "2024", "AirPods Pro 2" }, { "2027", "AirPods Pro 3" },
     { "200A", "AirPods Max" }, { "201F", "AirPods Max" } };
   static readonly Dictionary<string, string> known = new Dictionary<string, string>();
@@ -193,8 +193,6 @@ static class Audio {
   public static float Level(string id) { var v = Act<IVol>(Dev(id)); float x = -1; if (v != null) v.GetScalar(out x); return x; }
   public static void SetLevel(string id, float x) { var v = Act<IVol>(Dev(id)); Guid g = Guid.Empty; if (v != null) v.SetScalar(x, ref g); }
   public static bool SetDefault(string id) { var p = Pol(); return (p.SetDefaultEndpoint(id, 0) | p.SetDefaultEndpoint(id, 1) | p.SetDefaultEndpoint(id, 2)) == 0; }
-  // Windows' own loudness equalization, as in the Enhancements tab of the sound panel. Off means back to nothing set.
-  public static int Loudness(string id, bool on) { var k = new PKey("fc52a749-4be9-4510-896e-966ba6525980", 3); var v = on ? new PVar { vt = 11, p = (IntPtr)0xFFFF } : new PVar(); return Pol().SetProperty(id, 1, ref k, ref v); }
   public static int Visible(string id, bool on) { return Pol().SetEndpointVisibility(id, on ? 1 : 0); }
   public static void SetVol(float v) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetScalar(Math.Max(0, Math.Min(1, v)), ref g); }
   public static void SetMute(bool m) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetMute(m ? 1 : 0, ref g); }

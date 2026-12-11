@@ -67,3 +67,4 @@ btSearch=Buscar en la web…
 btFail=No se ha podido instalar el controlador. No ha cambiado nada.
 btAdvice=Sin él, es posible que Hop no funcione del todo bien.
 btSkip=Continuar de todos modos
+anc=Mantén presionado el vástago para alternar entre Cancelación de ruido y Ambiente.
