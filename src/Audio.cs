@@ -11,6 +11,15 @@ interface IEnumr {
   [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IColl c);
   [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDev d);
   [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IDev d);
+  [PreserveSig] int RegisterEndpointNotificationCallback(INotify n);
+}
+[ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface INotify {
+  [PreserveSig] int OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string id, int state);
+  [PreserveSig] int OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string id);
+  [PreserveSig] int OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string id);
+  [PreserveSig] int OnDefaultDeviceChanged(int flow, int role, [MarshalAs(UnmanagedType.LPWStr)] string id);
+  [PreserveSig] int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string id, PKey k);
 }
 [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IColl { [PreserveSig] int GetCount(out int n); [PreserveSig] int Item(int i, out IDev d); }
@@ -64,6 +73,7 @@ interface IMeter { [PreserveSig] int GetPeakValue(out float v); }
 interface IChan { [PreserveSig] int GetChannelCount(out int n); [PreserveSig] int SetChannel(int i, float v, ref Guid ctx); [PreserveSig] int GetChannel(int i, out float v); }
 
 class Ep {
+  public Ep Copy() { return (Ep)MemberwiseClone(); }
   public string Id, Name = "", Iface = ""; public int Flow, State; // State: 1 active, 2 disabled, 4 not present, 8 unplugged
   public Guid Cont; public string Model = "", Pid = ""; // the physical device, its name if it is a known model, and its product id if it is made by Apple but unknown
   public string Desc = "", Bus = ""; public int Form = -1; // Form: 1 speakers, 3 headphones, 5 headset, 9 screen or TV
@@ -103,15 +113,36 @@ static class Audio {
     { "200E", "AirPods Pro" }, { "2014", "AirPods Pro 2" }, { "2024", "AirPods Pro 2" }, { "2027", "AirPods Pro 3" },
     { "200A", "AirPods Max" }, { "201F", "AirPods Max" } };
   static readonly Dictionary<string, string> known = new Dictionary<string, string>();
-  static string ModelOf(string id) {
+  static readonly Dictionary<string, DateTime> missed = new Dictionary<string, DateTime>();
+  static string ModelOf(string id, int state) {
     string m; lock (known) if (known.TryGetValue(id, out m)) return m;
-    string dev = DeviceOf(id); if (dev == null) return ""; // not reachable right now: try again next time
+    DateTime t; lock (known) if (missed.TryGetValue(id + state, out t) && (DateTime.Now - t).TotalSeconds < 5) return "";
+    string dev = DeviceOf(id); if (dev == null) { lock (known) missed[id + state] = DateTime.Now; return ""; } // not reachable right now: try again soon
     var x = System.Text.RegularExpressions.Regex.Match(dev, @"vid&(?:0001004c|000205ac)_pid&([0-9a-f]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     string pid = x.Groups[1].Value.ToUpperInvariant();
     if (!x.Success) m = ""; else if (!Models.TryGetValue(pid, out m)) m = dev.IndexOf("0000110b", StringComparison.OrdinalIgnoreCase) >= 0 ? "?" + pid : ""; // a newer model, or Beats: headphones, not an iPhone
     lock (known) known[id] = m; return m;
   }
+  // What a device is called and how it is made hardly ever changes: it is read again every minute, or when Windows says so.
+  class Known { public Ep Ep; public DateTime At; }
+  static readonly Dictionary<string, Known> read = new Dictionary<string, Known>();
+  // Windows tells when devices come, go or change.
+  class Watcher : INotify {
+    public Action Told;
+    void Tell(string id) { try { lock (read) { if (id != null) read.Remove(id); changes++; list = null; } if (Told != null) Told(); } catch { } }
+    public int OnDeviceStateChanged(string id, int state) { Tell(id); return 0; }
+    public int OnDeviceAdded(string id) { Tell(id); return 0; }
+    public int OnDeviceRemoved(string id) { Tell(id); return 0; }
+    public int OnDefaultDeviceChanged(int flow, int role, string id) { Tell(null); return 0; }
+    public int OnPropertyValueChanged(string id, PKey k) { try { lock (read) { read.Remove(id); changes++; list = null; } } catch { } return 0; }
+  }
+  static IEnumr watched; static Watcher watcher; static volatile bool watching;
+  public static void Watch(Action told) { watcher = new Watcher { Told = told }; watched = En(); watching = watched.RegisterEndpointNotificationCallback(watcher) == 0; }
+  // The whole list, good until Windows says that something changed, and never for more than a second.
+  static List<Ep> list; static DateTime listAt; static int changes;
+
   public static List<Ep> Endpoints() {
+    int seen; lock (read) { if (watching && list != null && (DateTime.Now - listAt).TotalSeconds < 1) return list.Select(e => e.Copy()).ToList(); seen = changes; }
     var l = new List<Ep>(); var en = En();
     foreach (int f in new[] { 0, 1 }) {
       IColl c; if (en.EnumAudioEndpoints(f, 15, out c) != 0) continue;
@@ -119,11 +150,14 @@ static class Audio {
       for (int i = 0; i < n; i++) {
         IDev d; if (c.Item(i, out d) != 0) continue;
         var e = new Ep { Flow = f }; d.GetId(out e.Id); d.GetState(out e.State);
+        Known k; lock (read) if (read.TryGetValue(e.Id, out k) && k.Ep.State == e.State && (DateTime.Now - k.At).TotalSeconds < 60) { l.Add(k.Ep.Copy()); continue; }
         IStore s; if (d.OpenPropertyStore(0, out s) == 0) { e.Name = Prop(s, "a45c254e-df1c-4efd-8020-67d146a850e0", 14); e.Iface = Prop(s, "026e516e-b814-414b-83cd-856d6fef4822", 2); if (e.Iface == "") e.Iface = Prop(s, "b3f8fa53-0004-438e-9003-51a46e139bfc", 6); if (e.Iface == "") e.Iface = e.Name; e.Desc = Prop(s, "a45c254e-df1c-4efd-8020-67d146a850e0", 2); e.Bus = Prop(s, "a45c254e-df1c-4efd-8020-67d146a850e0", 24); e.Cont = PropGuid(s, "8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c", 2); e.Form = PropInt(s, "1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 0); }
+        lock (read) read[e.Id] = new Known { Ep = e.Copy(), At = DateTime.Now };
         l.Add(e);
       }
     }
-    foreach (var e in l.Where(x => x.Bus == "BTHENUM").ToList()) { string m = ModelOf(e.Id); if (m != "") foreach (var o in l.Where(x => x.Cont == e.Cont)) if (m[0] == '?') o.Pid = m.Substring(1); else o.Model = m; }
+    foreach (var e in l.Where(x => x.Bus == "BTHENUM").ToList()) { string m = ModelOf(e.Id, e.State); if (m != "") foreach (var o in l.Where(x => x.Cont == e.Cont)) if (m[0] == '?') o.Pid = m.Substring(1); else o.Model = m; }
+    lock (read) if (seen == changes) { list = l.Select(e => e.Copy()).ToList(); listAt = DateTime.Now; }
     return l;
   }
   // The sound quality Windows has agreed with a device, in Hz. It can be read without opening or even enabling it.
@@ -135,19 +169,18 @@ static class Audio {
   public static string Default(int flow, int role) { IDev d; if (En().GetDefaultAudioEndpoint(flow, role, out d) != 0) return ""; string id; d.GetId(out id); return id; }
   static Ep Best(IEnumerable<Ep> l) { return l.OrderBy(e => e.State == 1 ? 0 : e.State == 2 ? 1 : e.State == 8 ? 2 : 3).FirstOrDefault(); }
 
-  public static Snap Read() {
+  public static Snap Read(bool all = true) { // not all: only where the sound goes
     var s = new Snap(); var eps = Endpoints();
     s.Music = Best(eps.Where(e => e.Air && e.Flow == 0 && e.Bus != "BTHHFENUM"));
+    s.Connected = s.Music != null && s.Music.State == 1; string outId = s.OutId = Default(0, 1); s.Out = eps.FirstOrDefault(e => e.Id == outId); s.OutAir = s.Music != null && outId == s.Music.Id; if (!all) return s;
     s.Mic = Best(eps.Where(e => e.Air && e.Flow == 1 && (s.Music == null || e.Cont == s.Music.Cont))) ?? Best(eps.Where(e => e.Air && e.Flow == 1));
     // Outputs you can pick now, then the ones this PC has known before.
     var outs = eps.Where(e => e.Flow == 0 && e.Form != 9 && e.Form != 10 && e.Bus != "BTHHFENUM").ToList();
     s.Outs = outs.Where(e => e.State == 1 || Route.IsHidden(e.Id)).OrderBy(e => e.Air ? 0 : 1).ThenByDescending(e => Route.LastUsed(e.Id)).ThenBy(e => e.Title).ToList();
     s.Past = outs.Where(e => !e.Air && (e.State == 4 || e.State == 8) && !s.Outs.Any(o => o.Title == e.Title)).OrderByDescending(e => Route.LastUsed(e.Id)).GroupBy(e => e.Title).Select(g => g.First()).Take(4).ToList();
     s.PcMic = eps.Where(e => !e.Air && e.Flow == 1 && e.State == 1).OrderBy(e => e.Form == 4 ? 0 : 1).ThenBy(e => e.Bus == "INTELAUDIO" || e.Bus == "HDAUDIO" ? 0 : 1).FirstOrDefault();
-    s.Connected = s.Music != null && s.Music.State == 1;
     s.MicOn = s.Mic != null && s.Mic.State == 1; if (s.Mic != null) s.CallRate = Rate(s.Mic.Id);
     s.MicDefault = s.MicOn && (Default(1, 2) == s.Mic.Id || Default(1, 0) == s.Mic.Id);
-    string outId = s.OutId = Default(0, 1); s.Out = eps.FirstOrDefault(e => e.Id == outId); s.OutAir = s.Music != null && outId == s.Music.Id;
     var v = Act<IVol>(Dev(outId)); if (v != null) { int m; v.GetScalar(out s.Vol); v.GetMute(out m); s.Mute = m != 0; }
     if (s.MicOn) s.MicUsers = Users(s.Mic.Id);
     s.Elsewhere = eps.Where(e => e.Flow == 0 && e.State == 1 && !e.Air && e.Form != 9 && e.Id != outId).SelectMany(e => Users(e.Id)).Distinct().ToList();
@@ -181,10 +214,10 @@ static class Audio {
     return n.StartsWith("WhatsApp") ? "WhatsApp" : n;
   }
 
-  // Loudest level on the default output over about half a second.
-  public static float Peak() {
+  // Loudest level on the default output: five looks take about half a second.
+  public static float Peak(int looks = 5) {
     var m = Act<IMeter>(Dev(Default(0, 1))); float top = 0; if (m == null) return 0;
-    for (int i = 0; i < 5; i++) { float v; if (m.GetPeakValue(out v) == 0 && v > top) top = v; System.Threading.Thread.Sleep(100); }
+    for (int i = 0; i < looks; i++) { if (i > 0) System.Threading.Thread.Sleep(100); float v; if (m.GetPeakValue(out v) == 0 && v > top) top = v; }
     return top;
   }
   // True while any app records from any microphone: a call or an online lesson.
@@ -194,7 +227,7 @@ static class Audio {
   public static float Level(string id) { var v = Act<IVol>(Dev(id)); float x = -1; if (v != null) v.GetScalar(out x); return x; }
   public static void SetLevel(string id, float x) { var v = Act<IVol>(Dev(id)); Guid g = Guid.Empty; if (v != null) v.SetScalar(x, ref g); }
   public static bool SetDefault(string id) { var p = Pol(); return (p.SetDefaultEndpoint(id, 0) | p.SetDefaultEndpoint(id, 1) | p.SetDefaultEndpoint(id, 2)) == 0; }
-  public static int Visible(string id, bool on) { return Pol().SetEndpointVisibility(id, on ? 1 : 0); }
+  public static int Visible(string id, bool on) { int r = Pol().SetEndpointVisibility(id, on ? 1 : 0); lock (read) { changes++; list = null; } return r; }
   public static void SetVol(float v) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetScalar(Math.Max(0, Math.Min(1, v)), ref g); }
   public static void SetMute(bool m) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetMute(m ? 1 : 0, ref g); }
 

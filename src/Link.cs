@@ -10,7 +10,7 @@ static class Link {
     DateTime start = DateTime.Now, asked = DateTime.MinValue; Asked = 0;
     while ((DateTime.Now - start).TotalSeconds < seconds) {
       if ((DateTime.Now - asked).TotalSeconds >= 2) { asked = DateTime.Now; Asked++; if (Audio.Bluetooth(true) == 0 && stop != null) return false; }
-      if (Audio.Read().Connected) return true;
+      if (Audio.Read(false).Connected) return true;
       if (stop != null && stop()) return false;
       Thread.Sleep(150);
     }
@@ -20,7 +20,7 @@ static class Link {
   public static string Ask(bool on) {
     if (!on) {
       try { Bt.PauseMedia(); } catch { } // keeps music from jumping to the PC speakers
-      if (Audio.Bluetooth(false) > 0) for (int i = 0; i < 48; i++) { Thread.Sleep(250); if (!Audio.Read().Connected) return null; }
+      if (Audio.Bluetooth(false) > 0) for (int i = 0; i < 48; i++) { Thread.Sleep(250); if (!Audio.Read(false).Connected) return null; }
       return "errDisconnect";
     }
     var start = DateTime.Now; if (!Health.TurnOn()) { Diary.Failed("click", "off"); return "errOff"; }

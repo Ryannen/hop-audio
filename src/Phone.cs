@@ -37,10 +37,11 @@ static class Phone {
         woke = d.Rested && from.Length > 0 && from.All(x => x != On && (x ^ hop) == On); // certain, or nothing
         d.Maybe = from.Length == 0 ? All : from.Select(x => x ^ hop).ToArray();
       }
-      if (woke) { d.Rested = false; if (WithYou(d.Rssi)) picked = now; }
+      if (woke) { d.Rested = false; if (WithYou(d.Rssi)) { picked = now; var h = Heard; if (h != null) h(); } }
       d.Says = says; d.Since = now;
     }
   }
+  public static event Action Heard;
   // True once for every time you pick it up.
   public static bool Picked() { lock (gate) { bool p = Waiting; picked = DateTime.MinValue; return p; } }
   public static bool Waiting { get { lock (gate) return (DateTime.Now - picked).TotalSeconds < 5; } }

@@ -51,8 +51,6 @@ Hop does one thing: your AirPods, where you are. Every version has to get throug
 
 ## Install
 
-> This page describes Hop 0.3.0, coming soon. The version you can download today, 0.2.0, doesn't let go when you unlock your iPhone or iPad yet.
-
 You need Windows 11 (64-bit) and Bluetooth. Nothing else to install, no administrator rights (only to update the Bluetooth driver, if you want to).
 
 1. Download `Hop.exe` from [Releases](https://github.com/ryannen/hop-audio/releases) and put it in a folder where it can stay.

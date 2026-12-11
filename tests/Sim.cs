@@ -35,7 +35,8 @@ static class Audio {
       return l;
     }
   }
-  public static Snap Read() {
+  public static void Watch(Action told) { }
+  public static Snap Read(bool all = true) {
     var l = Endpoints(); var s = new Snap { Music = l.FirstOrDefault(e => e.Id == "air"), Mic = l.FirstOrDefault(e => e.Id == "airmic"), PcMic = l.First(e => e.Id == "pcmic"), Vol = World.Vol };
     string o = World.Out; if (!l.Any(e => e.Id == o && e.State == 1)) o = l.Where(e => e.Flow == 0 && e.State == 1).Select(e => e.Id).FirstOrDefault() ?? "";
     s.OutId = o; s.Out = l.FirstOrDefault(e => e.Id == o); s.OutAir = o == "air"; s.Connected = s.Music != null && s.Music.State == 1; s.MicOn = World.Linked; s.MicDefault = World.Linked && World.Mic == "airmic"; if (World.Linked) s.MicUsers = World.MicUsers.ToList(); return s;
@@ -50,7 +51,7 @@ static class Audio {
   public static string Default(int flow, int role) { return flow == 0 ? Read().OutId : World.Mic; }
   public static int Visible(string id, bool show) { lock (gate) { if (id == "air") World.Disabled = !show; else if (show) World.Hidden.Remove(id); else World.Hidden.Add(id); } return 0; }
   public static List<string> Users(string id) { return id == World.Stuck ? new List<string> { "App" } : new List<string>(); }
-  public static float Peak() { return World.Loud ? 1 : 0; } public static bool Recording() { return World.Recording; }
+  public static float Peak(int looks = 5) { return World.Loud ? 1 : 0; } public static bool Recording() { return World.Recording; }
   public static void SetLevel(string id, float v) { } public static void SetVol(float v) { World.VolumeSet++; World.Vol = v; }
 }
 static class Bt {
