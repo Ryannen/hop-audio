@@ -5,7 +5,7 @@
 
 **Touch your PC, and your AirPods come to it.**
 
-**Pick up your iPhone, and your PC lets them go.**
+**Unlock your iPhone or your iPad, and your PC lets them go.**
 
 That's it. That's the app.
 
@@ -21,7 +21,7 @@ Every day. For a pair of headphones that were made to have no wires.
 
 I could have made a better Connect button. But you'd still have to look for it.
 
-Your hands already say what you want. When you reach for the mouse, you want your PC. When you unlock your iPhone, you want your iPhone. So Hop watches for that, and nothing else.
+Your hands already say what you want. When you reach for the mouse, you want your PC. When you unlock your iPhone, you want your iPhone. When you unlock your iPad, you want your iPad. So Hop watches for that, and nothing else.
 
 Move the mouse, press a key, open the lid: your AirPods come to the PC in a few seconds, even if your iPhone is playing. Unlock your iPhone or iPad: the PC pauses and lets go at once, even in the middle of a film.
 
@@ -29,9 +29,9 @@ The last thing you touched wins. Except during a call, because nobody should eve
 
 ## How does it know?
 
-Your iPhone is already saying it. All day long, over Bluetooth, it tells the devices around it whether it's locked or in use.
+Your iPhone and your iPad are already saying it. All day long, over Bluetooth, they tell the devices around them whether they're locked or in use.
 
-Hop listens. It doesn't connect to your iPhone, doesn't send it anything, and there's no app to install on it.
+Hop listens. It doesn't connect to them, doesn't send them anything, and there's no app to install on them.
 
 ## One more thing
 
@@ -51,7 +51,7 @@ Hop does one thing: your AirPods, where you are. Every version has to get throug
 
 ## Install
 
-> This page describes Hop 0.3.0, coming soon. The version you can download today, 0.2.0, doesn't let go when you pick up your iPhone yet.
+> This page describes Hop 0.3.0, coming soon. The version you can download today, 0.2.0, doesn't let go when you unlock your iPhone or iPad yet.
 
 You need Windows 11 (64-bit) and Bluetooth. Nothing else to install, no administrator rights (only to update the Bluetooth driver, if you want to).
 
@@ -64,7 +64,7 @@ Hop starts with Windows, so your AirPods follow you without opening anything. To
 ## Good to know
 
 - So far it's only been tested on my PC, with AirPods Pro 2 (USB-C). It should work with other PCs and other AirPods too, but I can't test them myself: if yours are different, let me know how it goes.
-- Hop lets go when an iPhone or iPad near you is unlocked, and it can't tell whose it is: it only goes by how strong the signal is. If somebody next to you unlocks theirs, touch your PC and the AirPods come back. I've tried it with one iPhone and one iPad, and Macs don't count yet. Apple doesn't document these signals, so an update could change them.
+- Hop lets go when an iPhone or iPad near you is unlocked, and it can't tell whose it is: it only goes by how strong the signal is. If somebody next to you unlocks theirs, touch your PC and the AirPods come back. It works with my iPhone and my iPad. Other models should work too, because they speak the same way, but I can't test them: tell me how it goes with yours. Macs don't count yet. Apple doesn't document these signals, so an update could change them.
 - While an app uses the AirPods microphone, the sound gets worse: 16 kHz mono instead of 48 kHz stereo. It's a Bluetooth limit on Windows, I can't fix it. Hop goes back to full quality as soon as the microphone is free.
 - For the best sound during a call too, choose the PC microphone in that app.
 - Some apps keep the microphone busy even when you mute yourself. The sound goes back to full quality when the call ends.
