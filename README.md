@@ -61,9 +61,17 @@ powershell -ExecutionPolicy Bypass -File src/build.ps1
 
 It uses the C# compiler that comes with Windows.
 
+## Want to help?
+
+- **Try it with your AirPods.** I only have one model, so [tell me how it goes](https://github.com/ryannen/hop-audio/issues) with yours.
+- **Add or fix a language.** Copy `src/lang/en.txt`, translate it and build: it shows up in the app by itself.
+- **Fix something.** Pull requests are welcome, under the same GPLv3 license.
+
 ## License
 
-Copyright 2026 ryannen. [PolyForm Strict 1.0.0](LICENSE.md): you can look at the code and use the app for anything noncommercial. Redistributing it, modifying it or using it commercially isn't allowed. If you need something else, ask me.
+Hop is open source. Copyright 2026 ryannen, [GPLv3](LICENSE): you can use it, change it and share it, as long as what you share stays open under the same license and keeps the credits.
+
+The Hop name and icon aren't part of that (GPLv3, section 7e): if you publish your own version, please give it its own.
 
 If you like Hop, there's a **Donate** button in the app (Bitcoin and Lightning).
 

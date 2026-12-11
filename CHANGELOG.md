@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hop is now open source, under the GPLv3. This applies to all earlier versions too.
+
 ## 0.1.1 (2026-12-11)
 
 - New look, with the Hop icon.
