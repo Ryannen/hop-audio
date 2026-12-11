@@ -12,8 +12,9 @@ static class Phone {
   static readonly object gate = new object(); static readonly Dictionary<ulong, Dev> near = new Dictionary<ulong, Dev>();
   static double air; static DateTime airAt, picked;
 
-  // How close counts as near you: compared with the AirPods, because every PC hears signals at its own strength.
-  static double Reach { get { return (DateTime.Now - airAt).TotalSeconds < 60 ? Math.Max(-65, Math.Min(-40, air - 25)) : -55; } }
+  // Is it with you? You wear the AirPods, so what you hold is about as strong as they are: at the desk, or two floors up.
+  // Weaker, it is further from you; much stronger, it is by the PC and you are not. Every PC hears signals at its own strength.
+  static bool WithYou(double phone) { return (DateTime.Now - airAt).TotalSeconds < 60 ? phone >= air - 12 && phone <= air + (air > -45 ? 60 : 35) : phone >= -50; }
   static double Blend(double old, int rssi) { return old * 0.7 + rssi * 0.3; }
 
   public static void Air(int rssi) {
@@ -35,7 +36,7 @@ static class Phone {
         woke |= d.Rested && from.Length > 0 && from.All(x => x != On && (x ^ hop) == On); // certain, or nothing
         d.Maybe = from.Length == 0 ? All : from.Select(x => x ^ hop).ToArray();
       }
-      if (woke) { d.Rested = false; if (Math.Max(d.Rssi, rssi) >= Reach) picked = now; }
+      if (woke) { d.Rested = false; if (WithYou(d.Rssi)) picked = now; }
       d.Says = says; d.Since = now;
     }
   }
