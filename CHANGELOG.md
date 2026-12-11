@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Pick up your iPhone or iPad and Hop lets the AirPods go at once; touch the PC and they come right back. The last one you touch wins, except during a call on the PC.
+- The output you're already using can't be clicked again.
 - Check for Updates: Hop looks for a new version once a day and installs it with one click. A dot on ⋯ says there is one.
 - Works with all headphones made by Apple, including newer AirPods and Beats, even if you renamed them.
 - Connect tries harder: it turns Bluetooth on if it's off, asks again if a request gets lost, and tells you what's wrong if it can't.
