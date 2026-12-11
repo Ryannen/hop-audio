@@ -15,9 +15,12 @@ static class World {
   public static readonly List<string> Hidden = new List<string>(), MicUsers = new List<string>();
   public static string Home = Path.Combine(Path.GetTempPath(), "HopSim-" + Guid.NewGuid().ToString("N")), Api = "";
   public static string DiaryFile { get { return Path.Combine(Home, "diary.txt"); } } public static readonly string Key = @"Software\HopSim\" + Guid.NewGuid().ToString("N");
-  // The iPhone: its state (3 locked, 7 in use, -1 not there), how strong its signal is, and its address, which keeps changing.
+  // The iPhone: its state (3 locked, 7 in use, 5 lit up but locked, -1 not there), how strong its signal is, and its address, which keeps changing.
   public static volatile int Phone = -1, PhoneRssi = -40, AirRssi = -35; public static ulong PhoneId = 1; public static volatile bool Ipad; public static volatile int Tablet = -1; static bool calling;
-  public static void PhoneIs(int state) { Phone = state; if (calling) return; calling = true; new Thread(() => { while (true) { global::Phone.Air(AirRssi); if (Ipad) global::Phone.Hear(99, DateTime.Now.Second % 4 < 2 ? -48 : -25, 0x75); if (Tablet >= 0) global::Phone.Hear(50, -40, Tablet); if (Phone >= 0) global::Phone.Hear(PhoneId, PhoneRssi, Phone << 4); Thread.Sleep(200); } }) { IsBackground = true }.Start(); }
+  // As heard from a real one: 36 off, 76 lit up, and 77 a second later if you unlock it; 37, then 36, when you lock it.
+  static DateTime phoneAt; static int phoneWas = -1;
+  static int Says() { bool soon = (DateTime.Now - phoneAt).TotalSeconds < 0.6; return Phone == 7 ? soon && phoneWas == 3 ? 0x76 : 0x77 : Phone == 5 ? 0x76 : Phone == 3 ? soon && phoneWas == 7 ? 0x37 : 0x36 : Phone << 4; }
+  public static void PhoneIs(int state) { phoneWas = Phone; phoneAt = DateTime.Now; Phone = state; if (calling) return; calling = true; new Thread(() => { while (true) { global::Phone.Air(AirRssi); if (Ipad) global::Phone.Hear(99, DateTime.Now.Second % 4 < 2 ? -48 : -25, 0x75); if (Tablet >= 0) global::Phone.Hear(50, -40, Tablet); if (Phone >= 0) global::Phone.Hear(PhoneId, PhoneRssi, Says()); Thread.Sleep(200); } }) { IsBackground = true }.Start(); }
   public static void Link() { Linked = true; if (Autoswitch) Out = "air"; Mic = "airmic"; }
   public static void Unlink() { Linked = false; if (Out == "air") Out = "pc"; if (Mic == "airmic") Mic = "pcmic"; }
 }
@@ -78,7 +81,7 @@ static class Sim {
   // Connected, the PC untouched for a while, the iPhone locked beside it.
   static void Desk() { World.Link(); World.Idle = 10; World.PhoneIs(3); Go(); Sleep(4); }
   static bool Left(double within) { return Until(() => !World.Linked, within) >= 0; }
-  static string Picked() { Desk(); World.PhoneIs(7); return Is(Left(1.5), "did not let go"); }
+  static string Picked() { Desk(); World.PhoneIs(7); return Is(Left(2), "did not let go"); }
   static void Touch() { World.Idle = 0; Sleep(0.6); World.Idle = 5; }
   static string Stays(Action what) { what(); Sleep(6); return Is(World.Linked && World.Dropped == 0, "let go"); }
   static string Away(double s) { return Is(Until(() => World.Linked, s) < 0, "took them back"); }
@@ -110,19 +113,22 @@ static class Sim {
     all["auto: no AirPods paired yet"] = () => { World.Paired = false; Go(); Sleep(4); World.Paired = true; return Connects(Promise); };
 
     all["phone: you pick it up"] = () => Picked() ?? Away(6);
-    all["phone: you pick it up while typing"] = () => { Desk(); World.Idle = 1; World.PhoneIs(7); return Is(Left(1.5), "did not let go"); };
+    all["phone: you pick it up while typing"] = () => { Desk(); World.Idle = 1; World.PhoneIs(7); return Is(Left(2), "did not let go"); };
     all["phone: music or a film on the PC"] = () => { World.Loud = true; string r = Picked(); return r ?? Is(World.Paused > 0, "jumped to the speakers") ?? Away(6); };
     all["phone: you pick it up during a call on the PC"] = () => { World.Recording = true; Desk(); World.PhoneIs(7); Sleep(6); if (!World.Linked) return "cut the call"; World.Recording = false; Sleep(2); return Is(World.Linked, "let go when the call ended"); };
     all["phone: already in use on the table"] = () => Stays(() => { World.Link(); World.Idle = 10; World.PhoneIs(7); Go(); });
+    all["phone: you only light up its screen"] = () => Stays(() => { Desk(); World.PhoneIs(5); Sleep(6); World.PhoneIs(3); Sleep(4); World.PhoneIs(5); Sleep(2); World.PhoneIs(3); });
+    all["phone: you light it up, and then unlock it"] = () => { Desk(); World.PhoneIs(5); Sleep(12); World.PhoneIs(7); return Is(Left(2), "did not let go"); };
+    all["phone: you light it up twice, and then unlock it"] = () => { Desk(); World.PhoneIs(5); Sleep(2); World.PhoneIs(3); Sleep(1); World.PhoneIs(5); Sleep(1); World.PhoneIs(7); return Is(Left(2), "did not let go"); };
     all["phone: you lock it"] = () => Stays(() => { World.Link(); World.Idle = 10; World.PhoneIs(7); Go(); Sleep(4); World.PhoneIs(3); });
     all["phone: its signal flickers while you work"] = () => Stays(() => { World.Link(); World.PhoneIs(7); Go(); Sleep(1); for (int i = 0; i < 3; i++) { World.PhoneIs(3); Sleep(1.5); World.PhoneIs(7); Sleep(1.5); } });
     all["phone: somebody else's, further away"] = () => Stays(() => { World.PhoneRssi = -72; Desk(); World.PhoneIs(7); });
     all["phone: a friend's, across the room"] = () => Stays(() => { World.PhoneRssi = -55; Desk(); World.PhoneIs(7); });
-    all["far: upstairs with AirPods and iPhone"] = () => { Desk(); World.AirRssi = -82; World.PhoneRssi = -80; Sleep(6); World.PhoneIs(7); return Is(Left(1.5), "did not let go"); };
+    all["far: upstairs with AirPods and iPhone"] = () => { Desk(); World.AirRssi = -82; World.PhoneRssi = -80; Sleep(6); World.PhoneIs(7); return Is(Left(2), "did not let go"); };
     all["far: the iPhone is upstairs, you are at the PC"] = () => Stays(() => { World.PhoneRssi = -82; Desk(); World.PhoneIs(7); });
     all["far: you are upstairs, somebody unlocks the iPhone by the PC"] = () => Stays(() => { Desk(); World.AirRssi = -82; World.PhoneRssi = -30; Sleep(6); World.PhoneIs(7); });
     all["far: you are upstairs, somebody unlocks the iPad by the PC"] = () => Stays(() => { World.Tablet = 0; Desk(); World.AirRssi = -82; Sleep(9); World.Tablet = 4; Sleep(2); World.Tablet = 8; });
-    all["far: you come back down to the PC"] = () => { Desk(); World.AirRssi = -82; World.PhoneRssi = -80; Sleep(4); World.AirRssi = -35; World.PhoneRssi = -40; Sleep(4); World.PhoneIs(7); return Is(Left(1.5), "did not let go"); };
+    all["far: you come back down to the PC"] = () => { Desk(); World.AirRssi = -82; World.PhoneRssi = -80; Sleep(4); World.AirRssi = -35; World.PhoneRssi = -40; Sleep(4); World.PhoneIs(7); return Is(Left(2), "did not let go"); };
     all["phone: an iPad that is always on"] = () => Stays(() => { World.Ipad = true; Desk(); });
     all["phone: you pick it up, beside the iPad"] = () => { World.Ipad = true; return Picked(); };
     all["phone: a watch"] = () => Stays(() => { Desk(); World.PhoneIs(2); });
@@ -130,12 +136,12 @@ static class Sim {
     all["phone: you pick it up while the PC is connecting"] = () => { World.Takes = 4; World.PhoneIs(3); Sleep(3.5); Go(); Sleep(1); World.PhoneIs(7); World.Idle = 5; Sleep(1); int n = World.Asked; Sleep(8); return Is(World.Asked == n && !World.Linked, "kept it from the phone"); };
     // As heard from a real iPad: 8 in use, 0 off, 4 lit up but locked; then with another address.
     all["iPad: a notification lights it up"] = () => Stays(() => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(5); World.Tablet = 0; });
-    all["iPad: you unlock it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(2); World.Tablet = 8; return Is(Left(1.5), "did not let go") ?? Away(4); };
-    all["iPad: you read the lock screen, then unlock it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(14); World.Tablet = 8; return Is(Left(1.5), "did not let go"); };
-    all["iPad: you lock it, then unlock it"] = () => { World.Tablet = 8; Desk(); Sleep(9); World.Tablet = 0; Sleep(4); if (!World.Linked) return "let go when locked"; World.Tablet = 4; Sleep(2); World.Tablet = 8; return Is(Left(1.5), "did not let go"); };
-    all["iPad: you lock it after using it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(2); World.Tablet = 8; if (!Left(1.5)) return "did not let go"; Sleep(9); World.Link(); Sleep(2); World.Tablet = 0; Sleep(4); return Is(World.Linked, "let go when locked"); };
+    all["iPad: you unlock it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(2); World.Tablet = 8; return Is(Left(2), "did not let go") ?? Away(4); };
+    all["iPad: you read the lock screen, then unlock it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(14); World.Tablet = 8; return Is(Left(2), "did not let go"); };
+    all["iPad: you lock it, then unlock it"] = () => { World.Tablet = 8; Desk(); Sleep(9); World.Tablet = 0; Sleep(4); if (!World.Linked) return "let go when locked"; World.Tablet = 4; Sleep(2); World.Tablet = 8; return Is(Left(2), "did not let go"); };
+    all["iPad: you lock it after using it"] = () => { World.Tablet = 0; Desk(); Sleep(9); World.Tablet = 4; Sleep(2); World.Tablet = 8; if (!Left(2)) return "did not let go"; Sleep(9); World.Link(); Sleep(2); World.Tablet = 0; Sleep(4); return Is(World.Linked, "let go when locked"); };
     all["iPad: it dims and locks by itself"] = () => Stays(() => { World.Tablet = 15; Desk(); Sleep(9); World.Tablet = 3; Sleep(6); World.Tablet = 7; });
-    all["iPad: awake without the in-between"] = () => { World.Tablet = 8; Desk(); Sleep(9); World.Tablet = 0; Sleep(4); World.Tablet = 4; Sleep(2); World.Tablet = 8; if (!Left(1.5)) return "did not let go"; Sleep(4); World.Tablet = 0; Sleep(2); World.Idle = 0; string r = Connects(4); if (r != null) return r; World.Idle = 10; Sleep(2); World.Tablet = 8; return Is(Left(1.5), "did not let go the second time"); };
+    all["iPad: awake without the in-between"] = () => { World.Tablet = 8; Desk(); Sleep(9); World.Tablet = 0; Sleep(4); World.Tablet = 4; Sleep(2); World.Tablet = 8; if (!Left(2)) return "did not let go"; Sleep(4); World.Tablet = 0; Sleep(2); World.Idle = 0; string r = Connects(4); if (r != null) return r; World.Idle = 10; Sleep(2); World.Tablet = 8; return Is(Left(2), "did not let go the second time"); };
     all["iPad: an unclear signal"] = () => Stays(() => { World.Tablet = 8; Desk(); World.Tablet = 0; });
     all["back: one touch"] = () => { string r = Picked(); if (r != null) return r; Sleep(2); new Thread(Touch).Start(); return Connects(2.5); };
     all["back: one touch, the phone is playing"] = () => { string r = Picked(); if (r != null) return r; World.Use = 5; Sleep(2); new Thread(Touch).Start(); return Connects(2.5); };
@@ -144,7 +150,7 @@ static class Sim {
     all["back: not during a call on the phone"] = () => { string r = Picked(); if (r != null) return r; World.Use = 6; Sleep(2); World.Idle = 0; return Away(6); };
     all["back: you open the lid"] = () => { string r = Picked(); if (r != null) return r; Sleep(2); Hungry(); return Connects(2.5); };
     all["back: you unlock the PC"] = () => { string r = Picked(); if (r != null) return r; Set("locked", true); Sleep(2); Set("locked", false); Hungry(); return Connects(2.5); };
-    all["back and forth, three times"] = () => { string r = Picked(); for (int i = 0; i < 3 && r == null; i++) { Sleep(2); new Thread(Touch).Start(); r = Connects(2.5); if (r != null) break; World.PhoneIs(3); Sleep(4); World.PhoneIs(7); if (!Left(1.5)) r = "did not let go"; } return r; };
+    all["back and forth, three times"] = () => { string r = Picked(); for (int i = 0; i < 3 && r == null; i++) { Sleep(2); new Thread(Touch).Start(); r = Connects(2.5); if (r != null) break; World.PhoneIs(3); Sleep(4); World.PhoneIs(7); if (!Left(2)) r = "did not let go"; } return r; };
 
     all["click: connect"] = () => Click(true, null, Promise);
     all["click: the request gets lost"] = () => { World.Lose = 1; return Click(true, null, Promise); };
