@@ -12,7 +12,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: "In the app: ⋯, Support, then Copy Diagnostics. Paste it here. It contains no personal information."
+      description: "Already filled in if you come from the app: ⋯, Support, then Report a Problem. It contains no personal information."
       render: text
     validations:
       required: true

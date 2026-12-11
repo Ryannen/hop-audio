@@ -34,6 +34,13 @@
         <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="8" Padding="11,8"><ContentPresenter/></Border>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Border x:Name="b" Width="40" Height="24" CornerRadius="12" Background="#3A3A40"><Ellipse x:Name="k" Width="18" Height="18" Fill="#F2F3F5" HorizontalAlignment="Left" Margin="3,0"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#F2F3F5"/><Setter TargetName="k" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="k" Property="Fill" Value="#0B0B0D"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Address" TargetType="TextBox">
       <Setter Property="IsReadOnly" Value="True"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="#A3A8B3"/><Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="11"/>
@@ -80,6 +87,38 @@
         </Grid>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <!-- The AirPods, drawn after the model you are wearing. Left one; the right one is mirrored. -->
+    <DrawingImage x:Key="Pro"><DrawingImage.Drawing><DrawingGroup>
+      <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,62,84" RadiusX="0" RadiusY="0"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35"><GradientStop Color="#E9EBEE" Offset="0"/><GradientStop Color="#D3D6DC" Offset="0.55"/><GradientStop Color="#B3B8C1" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><PathGeometry Figures="M-6,-10.8 C2,-11.6 9.5,-9.8 12.8,-5.8 C14.8,-2.8 14.8,2.8 12.8,5.8 C9.5,9.8 2,11.6 -6,10.8 Z"><PathGeometry.Transform><TransformGroup><RotateTransform Angle="14"/><TranslateTransform X="44.6" Y="22"/></TransformGroup></PathGeometry.Transform></PathGeometry></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D9DCE2" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><PathGeometry Figures="M4,76 V30 C4,12 14.5,1.5 28.5,1.5 C40,1.5 47.5,9.5 47.5,20.5 C47.5,31.5 41,38.5 31.5,40.8 C24,42.6 20,46.5 20,55 V76 A8,8 0 0 1 4,76 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Pen><Pen Brush="#B2B6BF" Thickness="0.8" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen><GeometryDrawing.Geometry><PathGeometry Figures="M44.9,10.8 C46.6,13.6 47.5,16.9 47.5,20.5 C47.5,25.4 46.2,29.5 44,32.7"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#17181B"><GeometryDrawing.Geometry><RectangleGeometry Rect="13,7.6,5.2,14" RadiusX="2.6" RadiusY="2.6"><RectangleGeometry.Transform><RotateTransform Angle="42" CenterX="15.6" CenterY="14.6"/></RectangleGeometry.Transform></RectangleGeometry></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#E3E5E9"><GeometryDrawing.Geometry><RectangleGeometry Rect="10.6,47,3,14" RadiusX="1.5" RadiusY="1.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#C3C7CE"><GeometryDrawing.Geometry><PathGeometry Figures="M4.1,77 H19.9 A8,8 0 0 1 4.1,77 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+    <DrawingImage x:Key="Short"><DrawingImage.Drawing><DrawingGroup>
+      <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,62,84" RadiusX="0" RadiusY="0"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D9DCE2" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><PathGeometry Figures="M4,76 V30 C4,12 14.5,1.5 28.5,1.5 C40,1.5 47.5,9.5 47.5,20.5 C47.5,31.5 41,38.5 31.5,40.8 C24,42.6 20,46.5 20,55 V76 A8,8 0 0 1 4,76 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#17181B"><GeometryDrawing.Geometry><RectangleGeometry Rect="13,7.6,5.2,14" RadiusX="2.6" RadiusY="2.6"><RectangleGeometry.Transform><RotateTransform Angle="42" CenterX="15.6" CenterY="14.6"/></RectangleGeometry.Transform></RectangleGeometry></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#E3E5E9"><GeometryDrawing.Geometry><RectangleGeometry Rect="10.6,47,3,14" RadiusX="1.5" RadiusY="1.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#C3C7CE"><GeometryDrawing.Geometry><PathGeometry Figures="M4.1,77 H19.9 A8,8 0 0 1 4.1,77 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+    <DrawingImage x:Key="Classic"><DrawingImage.Drawing><DrawingGroup>
+      <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,62,84" RadiusX="0" RadiusY="0"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D9DCE2" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><PathGeometry Figures="M5,75.5 V22 C5,8.5 14,1 26,1 C37,1 45,7 45,16.7 C45,25.8 37.8,31.3 29.2,32 C23,32.6 19.4,35.3 19,40.4 V75.5 A7,7 0 0 1 5,75.5 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#17181B"><GeometryDrawing.Geometry><RectangleGeometry Rect="14.9,7.65,4.6,11.5" RadiusX="2.3" RadiusY="2.3"><RectangleGeometry.Transform><RotateTransform Angle="42" CenterX="17.2" CenterY="13.4"/></RectangleGeometry.Transform></RectangleGeometry></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#C3C7CE"><GeometryDrawing.Geometry><PathGeometry Figures="M5.1,76.5 H18.9 A7,7 0 0 1 5.1,76.5 Z"/></GeometryDrawing.Geometry></GeometryDrawing>
+    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+    <DrawingImage x:Key="Max"><DrawingImage.Drawing><DrawingGroup>
+      <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,62,84" RadiusX="0" RadiusY="0"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Pen><Pen Brush="#D9DBE0" Thickness="2.6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen><GeometryDrawing.Geometry><PathGeometry Figures="M12.5,46 V30 C12.5,-3 49.5,-3 49.5,30 V46"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Pen><Pen Brush="#7B7F88" Thickness="6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen><GeometryDrawing.Geometry><PathGeometry Figures="M17,16.5 C22,4.2 40,4.2 45,16.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#5A5D65"><GeometryDrawing.Geometry><RectangleGeometry Rect="17,44,8,33" RadiusX="4" RadiusY="4"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#5A5D65"><GeometryDrawing.Geometry><RectangleGeometry Rect="37,44,8,33" RadiusX="4" RadiusY="4"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D9DCE2" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><RectangleGeometry Rect="4,41,16.5,39" RadiusX="8" RadiusY="8"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F5F7" Offset="0.6"/><GradientStop Color="#D9DCE2" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush><GeometryDrawing.Geometry><RectangleGeometry Rect="41.5,41,16.5,39" RadiusX="8" RadiusY="8"/></GeometryDrawing.Geometry></GeometryDrawing>
+    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
   </Window.Resources>
   <Grid x:Name="Root" Background="#0B0B0D">
     <StackPanel Margin="24,10,24,24">
@@ -93,10 +132,9 @@
 
       <StackPanel x:Name="Buds" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
           <StackPanel x:Name="CellL" Width="92" ToolTip="@left" Background="Transparent">
-            <Viewbox Height="66"><Canvas x:Name="BudL" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudLMove"/></Canvas.RenderTransform>
-              <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="1,0,0,1,-14.5,-8.5"/></Path.RenderTransform></Path>
-              <Path Fill="#141518"><Path.Data><RectangleGeometry Rect="23.2,13.3,3,7.4" RadiusX="1.5" RadiusY="1.5"><RectangleGeometry.Transform><RotateTransform Angle="18" CenterX="24.7" CenterY="17"/></RectangleGeometry.Transform></RectangleGeometry></Path.Data><Path.RenderTransform><MatrixTransform Matrix="1,0,0,1,-14.5,-8.5"/></Path.RenderTransform></Path>
-              <TextBlock Canvas.Top="35" Canvas.Left="-1.7" Width="11" TextAlignment="Center" FontSize="5.6" FontWeight="Bold" Foreground="#8E929B" Text="L"/>
+            <Viewbox Height="78"><Canvas x:Name="BudL" Width="62" Height="84" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudLMove"/></Canvas.RenderTransform>
+              <Image x:Name="PodL" Width="62" Height="84" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <TextBlock x:Name="LetterL" Canvas.Left="4" Canvas.Top="63.5" Width="16" TextAlignment="Center" FontSize="9.5" FontWeight="SemiBold" Foreground="#9A9EA8" Text="L"/>
             </Canvas></Viewbox>
             <Grid x:Name="LRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="LArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -105,10 +143,9 @@
             </Grid>
           </StackPanel>
           <StackPanel x:Name="CellR" Width="92" ToolTip="@right" Background="Transparent">
-            <Viewbox Height="66"><Canvas x:Name="BudR" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudRMove"/></Canvas.RenderTransform>
-              <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="-1,0,0,1,36.5,-8.5"/></Path.RenderTransform></Path>
-              <Path Fill="#141518"><Path.Data><RectangleGeometry Rect="23.2,13.3,3,7.4" RadiusX="1.5" RadiusY="1.5"><RectangleGeometry.Transform><RotateTransform Angle="18" CenterX="24.7" CenterY="17"/></RectangleGeometry.Transform></RectangleGeometry></Path.Data><Path.RenderTransform><MatrixTransform Matrix="-1,0,0,1,36.5,-8.5"/></Path.RenderTransform></Path>
-              <TextBlock Canvas.Top="35" Canvas.Left="12.6" Width="11" TextAlignment="Center" FontSize="5.6" FontWeight="Bold" Foreground="#8E929B" Text="R"/>
+            <Viewbox Height="78"><Canvas x:Name="BudR" Width="62" Height="84" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudRMove"/></Canvas.RenderTransform>
+              <Image x:Name="PodR" Width="62" Height="84" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1"/></Image.RenderTransform></Image>
+              <TextBlock x:Name="LetterR" Canvas.Left="42" Canvas.Top="63.5" Width="16" TextAlignment="Center" FontSize="9.5" FontWeight="SemiBold" Foreground="#9A9EA8" Text="R"/>
             </Canvas></Viewbox>
             <Grid x:Name="RRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="RArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -117,7 +154,7 @@
             </Grid>
           </StackPanel>
           <StackPanel x:Name="CellC" Width="92" ToolTip="@case" Background="Transparent" Visibility="Collapsed">
-            <Grid Height="66"><Border Width="58" Height="48" CornerRadius="17" Background="#F2F3F5"><Grid><Border Height="1.5" Background="#8E929B" VerticalAlignment="Top" Margin="0,15,0,0"/><Ellipse Width="4" Height="4" Fill="#8E929B" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid></Border></Grid>
+            <Grid Height="78"><Border Width="62" Height="51" CornerRadius="18" Background="#F2F3F5"><Grid><Border Height="1.5" Background="#8E929B" VerticalAlignment="Top" Margin="0,15,0,0"/><Ellipse Width="4" Height="4" Fill="#8E929B" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid></Border></Grid>
             <Grid x:Name="CRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="CArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
               <TextBlock x:Name="CT" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -139,6 +176,7 @@
         <StackPanel x:Name="OutList"/>
         <Border Height="1" Background="#2A2A2F" Margin="12,4"/>
         <Slider x:Name="Vol" Maximum="100" LargeChange="5" Margin="8,8,8,8" IsMoveToPointEnabled="True" AutomationProperties.Name="@volume"/>
+        <Grid x:Name="BoostRow" Margin="12,4,12,10" Visibility="Collapsed"><TextBlock Text="Boost" VerticalAlignment="Center"/><CheckBox x:Name="ChkBoost" HorizontalAlignment="Right" AutomationProperties.Name="Boost"/></Grid>
       </StackPanel></Border>
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
@@ -154,10 +192,18 @@
         <TextBlock TextWrapping="Wrap" Margin="0,16,0,0" LineHeight="22" Text="1.  @pair1"/>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="2.  @pair2"/>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="3.  @pair3"/>
-        <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="4.  @pair4"/>
-        <Button x:Name="BtnPairGo" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,24,0,0" Content="@continue"/>
-        <TextBlock x:Name="TxtPair" TextWrapping="Wrap" Margin="0,14,0,0" MinHeight="44"/>
+        <StackPanel Orientation="Horizontal" Margin="0,26,0,26"><Ellipse x:Name="PairLamp" Width="9" Height="9" Margin="0,2,10,0" Fill="#F2F3F5"/><TextBlock x:Name="TxtPair" Text="@searching"/></StackPanel>
         <Button x:Name="BtnPairClose" Content="@cancel"/>
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="DriverPanel" Background="#0B0B0D" Visibility="Collapsed" Padding="24">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="Bluetooth" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock x:Name="TxtAdapter" Style="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"/>
+        <TextBlock x:Name="TxtDriver" TextWrapping="Wrap" LineHeight="21" Margin="0,22,0,24" MinHeight="42"/>
+        <Button x:Name="BtnDriverGo" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,0,0,8" Visibility="Collapsed"/>
+        <Button x:Name="BtnDriverClose" Content="@done"/>
       </StackPanel>
     </Border>
 
@@ -168,8 +214,7 @@
         <TextBlock Margin="0,16,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s2q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s2a"/><TextBlock x:Name="TxtCalls" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0"/>
         <TextBlock Margin="0,16,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s3q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s3a"/>
         <Button x:Name="BtnReport" Margin="0,24,0,0" Content="@report"/>
-        <Button x:Name="BtnDiag" Margin="0,8,0,0" Content="@diagnostics"/>
-        <StackPanel Margin="0,14,0,10" HorizontalAlignment="Center"><TextBlock Style="{StaticResource Muted}" HorizontalAlignment="Center" Text="@reportAt"/><Button x:Name="BtnLink" Style="{StaticResource Link}" Foreground="#F2F3F5" Padding="8,4"/></StackPanel>
+        <Button x:Name="BtnDriver" Margin="0,8,0,16" Content="@callsFix"/>
         <Button x:Name="BtnSupportClose" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,8,0,0" Content="@done"/>
       </StackPanel>
     </Border>

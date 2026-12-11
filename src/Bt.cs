@@ -29,10 +29,14 @@ static class Bt {
     foreach (var m in e.Advertisement.ManufacturerData) {
       if (m.CompanyId != 0x4C || m.Data.Length != 27) continue;
       var b = new byte[27]; DataReader.FromBuffer(m.Data).ReadBytes(b);
-      if (b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) return b;
+      if (b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) { if (e.RawSignalStrengthInDBm > -78) Tell(b); return b; }
     }
     return null;
   }
+  // The battery, at every broadcast: whoever is listening, the window knows at once.
+  public static event Action<Batt> Level; 
+  static void Tell(byte[] b) { var h = Level; if (h != null) h(Parse(b)); }
+
   // Reads the battery from Apple's public proximity broadcast.
   // Only the models paired with this PC count, so other people's are ignored; the strongest signal wins.
   public static Batt Scan(int ms, bool stopAtFirst = false) {
@@ -75,22 +79,45 @@ static class Bt {
     };
   }
 
-  static DeviceInformation[] Find(bool paired) {
-    return W(DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(paired)))
-      .Where(d => d.Name.IndexOf("airpods", StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+  // Pairing. It keeps looking for headphones made by Apple that are ready to pair, and takes them the moment they show up.
+  // Only headphones put in pairing mode on purpose can be found this way, so a neighbour's AirPods are never taken by mistake.
+  static readonly string[] Names = { "airpods", "beats" };
+  const string Kind = "System.Devices.Aep.Bluetooth.Cod.Major"; // 4: headphones and speakers
+  static bool Apple(DeviceInformation d) {
+    if (Names.Any(n => d.Name.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)) return true;
+    object kind; int k; if (!d.Properties.TryGetValue(Kind, out kind) || kind == null || !int.TryParse(kind.ToString(), out k) || k != 4) return false;
+    return d.Name != "" && (DateTime.UtcNow.Ticks - Interlocked.Read(ref appleNear)) < TimeSpan.FromSeconds(10).Ticks; // renamed by its owner, but Apple headphones are right here
   }
-  public static string Pair(Action<string> say) {
-    if (Find(true).Length > 0) return L.T("already");
-    for (int i = 1; i <= 5; i++) {
-      say(L.T("searching"));
-      var f = Find(false);
-      if (f.Length > 1) return L.T("many");
-      if (f.Length == 0) continue;
-      say(L.T("pairing"));
-      var c = f[0].Pairing.Custom; c.PairingRequested += (s, e) => e.Accept();
-      var st = W(c.PairAsync(DevicePairingKinds.ConfirmOnly)).Status;
-      if (st == DevicePairingResultStatus.Paired || st == DevicePairingResultStatus.AlreadyPaired) return L.T("paired");
-    }
-    return L.T("notFound");
+  static long appleNear; static int hunting;
+  // Calls back "pairing", "paired" or "retry"; stops when told to.
+  public static void Hunt(Func<bool> wanted, Action<string> say) {
+    if (Interlocked.Exchange(ref hunting, 1) == 1) return;
+    BluetoothLEAdvertisementWatcher le = null;
+    try {
+      try {
+        le = new BluetoothLEAdvertisementWatcher(); le.ScanningMode = BluetoothLEScanningMode.Passive;
+        le.Received += (s, e) => { if (e.RawSignalStrengthInDBm > -65 && e.Advertisement.ManufacturerData.Any(m => { if (m.CompanyId != 0x4C || m.Data.Length < 20) return false; var b = new byte[1]; DataReader.FromBuffer(m.Data).ReadBytes(b); return b[0] == 7; })) Interlocked.Exchange(ref appleNear, DateTime.UtcNow.Ticks); };
+        le.Start();
+      } catch { } // no Bluetooth LE: names alone will do
+      while (wanted()) {
+        var found = new System.Collections.Concurrent.ConcurrentDictionary<string, DeviceInformation>(); var ended = new ManualResetEvent(false);
+        var w = DeviceInformation.CreateWatcher(BluetoothDevice.GetDeviceSelectorFromPairingState(false), new[] { Kind });
+        w.Added += (s, d) => found[d.Id] = d; w.Updated += (s, u) => { DeviceInformation d; if (found.TryGetValue(u.Id, out d)) d.Update(u); }; w.Removed += (s, u) => { DeviceInformation d; found.TryRemove(u.Id, out d); }; w.EnumerationCompleted += (s, o) => ended.Set(); w.Stopped += (s, o) => ended.Set();
+        w.Start(); var since = DateTime.Now; bool done = false;
+        while (wanted() && !done && (DateTime.Now - since).TotalSeconds < 45) {
+          Thread.Sleep(300);
+          foreach (var d in found.Values.Where(Apple).ToList()) {
+            DeviceInformation gone; found.TryRemove(d.Id, out gone); say("pairing");
+            try {
+              var c = d.Pairing.Custom; c.PairingRequested += (s, e) => e.Accept(); var st = W(c.PairAsync(DevicePairingKinds.ConfirmOnly)).Status;
+              if (st == DevicePairingResultStatus.Paired || st == DevicePairingResultStatus.AlreadyPaired) { say("paired"); done = true; break; }
+            } catch { }
+            say("retry");
+          }
+        }
+        try { w.Stop(); ended.WaitOne(2000); } catch { }
+        if (done) return;
+      }
+    } finally { if (le != null) try { le.Stop(); } catch { } Interlocked.Exchange(ref hunting, 0); }
   }
 }

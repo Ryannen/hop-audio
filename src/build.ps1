@@ -5,5 +5,5 @@ $opt = @('-nologo', '-target:winexe', '-platform:x64', '-optimize+', '-codepage:
 $opt += Get-ChildItem lang\*.txt | ForEach-Object { "-resource:lang\$($_.Name),lang.$($_.BaseName)" }
 if (Test-Path app.ico) { $opt += '-win32icon:app.ico' }
 $refs = "$fw\WPF\PresentationFramework.dll", "$fw\WPF\PresentationCore.dll", "$fw\WPF\WindowsBase.dll", "$fw\System.Xaml.dll", "$fw\System.Runtime.dll", "$fw\System.Runtime.InteropServices.WindowsRuntime.dll", "$md\Windows.Foundation.winmd", "$md\Windows.Devices.winmd", "$md\Windows.Storage.winmd", "$md\Windows.Media.winmd" | ForEach-Object { "-r:$_" }
-& "$fw\csc.exe" @opt @refs App.cs Audio.cs Auto.cs Bt.cs Donate.cs Ear.cs Lang.cs Silence.cs Route.cs
+& "$fw\csc.exe" @opt @refs App.cs Audio.cs Auto.cs Boost.cs Bt.cs BtDriver.cs Chime.cs Donate.cs Ear.cs Lang.cs Silence.cs Route.cs
 exit $LASTEXITCODE

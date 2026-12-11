@@ -36,8 +36,8 @@ static class Route {
   public static DateTime LastUsed(string id) { using (var k = Registry.CurrentUser.CreateSubKey(Key + @"\Used")) return new DateTime((long)k.GetValue(id, 0L)); }
   static void Used(string id) { using (var k = Registry.CurrentUser.CreateSubKey(Key + @"\Used")) k.SetValue(id, DateTime.Now.Ticks, RegistryValueKind.QWord); }
   public static void Restore() { lock (gate) { if (hidden.Count == 0) return; foreach (var id in hidden.ToArray()) if (Audio.Visible(id, true) == 0) hidden.Remove(id); Save(); } }
-  public static void Stop() { stopped = true; Restore(); ShowMic(); Ear.Restore(); }
-  public static void Guard(int pid) { try { Process.GetProcessById(pid).WaitForExit(); } catch (ArgumentException) { } hidden.Clear(); hidden.AddRange(Load()); Restore(); ShowMic(); Ear.Restore(); }
+  public static void Stop() { stopped = true; Restore(); ShowMic(); Ear.Restore(); Boost.Restore(); }
+  public static void Guard(int pid) { try { Process.GetProcessById(pid).WaitForExit(); } catch (ArgumentException) { } hidden.Clear(); hidden.AddRange(Load()); Restore(); ShowMic(); Ear.Restore(); Boost.Restore(); }
 
   public static void Start() {
     var now = Audio.Read(); if (!now.Connected) Restore(); else { if (!now.OutAir) Audio.SetDefault(now.Music.Id); if (hidden.Count > 0) StartGuard(); } // already routed: no gap when the app restarts
@@ -67,7 +67,7 @@ static class Route {
     // Windows makes the AirPods the default microphone when they connect, and any app that listens would spoil the sound.
     // Hop gives that back to the PC: the AirPods microphone is used only by the apps where you choose it.
     if (s.MicDefault && s.PcMic != null && (DateTime.Now - joined).TotalSeconds < 6) Audio.SetDefault(s.PcMic.Id);
-    onAir = s.OutAir && s.Connected; KeepVolume(s); try { Ear.Tick(s); } catch { } // a PC without Bluetooth LE still works
+    onAir = s.OutAir && s.Connected; KeepVolume(s); Boost.Tick(s); try { Ear.Tick(s); } catch { } // a PC without Bluetooth LE still works
     if (s.OutId != last) {
       bool first = last == null; last = s.OutId;
       if (!first || !s.Connected) { Hold(1.5); Restore(); }

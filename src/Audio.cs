@@ -37,7 +37,8 @@ interface ICtl2 {
 // Undocumented interface used by the Windows sound panel itself.
 [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IPol {
-  void R1(); void R2(); void R3(); void R4(); void R5(); void R6(); void R7(); void R8(); void R9(); void R10();
+  void R1(); void R2(); void R3(); void R4(); void R5(); void R6(); void R7(); void R8(); void R9();
+  [PreserveSig] int SetProperty([MarshalAs(UnmanagedType.LPWStr)] string id, int effects, ref PKey k, ref PVar v);
   [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
   [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string id, int visible);
 }
@@ -192,6 +193,8 @@ static class Audio {
   public static float Level(string id) { var v = Act<IVol>(Dev(id)); float x = -1; if (v != null) v.GetScalar(out x); return x; }
   public static void SetLevel(string id, float x) { var v = Act<IVol>(Dev(id)); Guid g = Guid.Empty; if (v != null) v.SetScalar(x, ref g); }
   public static bool SetDefault(string id) { var p = Pol(); return (p.SetDefaultEndpoint(id, 0) | p.SetDefaultEndpoint(id, 1) | p.SetDefaultEndpoint(id, 2)) == 0; }
+  // Windows' own loudness equalization, as in the Enhancements tab of the sound panel. Off means back to nothing set.
+  public static int Loudness(string id, bool on) { var k = new PKey("fc52a749-4be9-4510-896e-966ba6525980", 3); var v = on ? new PVar { vt = 11, p = (IntPtr)0xFFFF } : new PVar(); return Pol().SetProperty(id, 1, ref k, ref v); }
   public static int Visible(string id, bool on) { return Pol().SetEndpointVisibility(id, on ? 1 : 0); }
   public static void SetVol(float v) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetScalar(Math.Max(0, Math.Min(1, v)), ref g); }
   public static void SetMute(bool m) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetMute(m ? 1 : 0, ref g); }
