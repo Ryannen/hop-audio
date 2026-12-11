@@ -303,17 +303,26 @@ class App {
     if (look == earShown) return; bool wasOff = earShown >= 0 && earShown % 100 >= 4; earShown = look;
     if (testing < 0 && off != wasOff && snap.Connected && Ear.State >= 0) Switching(off ? "pc" : "air");
     if (tray != null) tray.Icon = off ? trayOff : trayOn;
-    // One rule: brightness is state. In use, resting, away. One time and one curve for everything.
+    // One rule: the brightness of a thing is its state, in use, resting or away; its battery is always readable. One time and one curve for everything.
+    // The case is there only when it has something to say.
     foreach (var side in new[] { "L", "R", "C" }) {
-      bool on = side == "L" ? (s & 1) != 0 : side == "R" ? (s & 2) != 0 : box, inside = side == "L" ? inL : side == "R" && inR; double light = inside || side == "C" && box && rings ? 1 : !snap.Connected && testing < 0 ? 0.2 : on ? 1 : 0.35;
-      Glide(G<FrameworkElement>("Bud" + side), UIElement.OpacityProperty, inside ? 0 : light); Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.XProperty, !inside ? 0 : side == "L" ? 75 : -75); if (side != "C") Glide(G<Canvas>("Xray" + side), UIElement.OpacityProperty, inside ? 0.8 : 0); Glide(G<Grid>(side + "Ring"), UIElement.OpacityProperty, !rings ? 0 : side == "C" && hug ? 0.85 : light);
-      Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.YProperty, rings ? 0 : 34);
+      bool on = side == "L" ? (s & 1) != 0 : side == "R" ? (s & 2) != 0 : box, inside = side == "L" ? inL : side == "R" && inR, shown = side != "C" || box && rings;
+      double light = side == "C" ? 1 : !snap.Connected && testing < 0 ? 0.2 : on ? 1 : 0.35;
+      Glide(G<FrameworkElement>("Bud" + side), UIElement.OpacityProperty, inside || !shown ? 0 : light, inside ? 0.3 : 0); // an AirPod fades only once it is inside
+      Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.XProperty, !inside ? 0 : side == "L" ? 50 : -50);
+      Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.YProperty, (rings ? 0 : 34) + (side != "C" ? 0 : hug ? -8 : 9));
+      Glide(G<Grid>(side + "Ring"), UIElement.OpacityProperty, rings && shown ? 1 : 0);
+      if (side == "C") continue;
+      foreach (var axis in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Glide(G<ScaleTransform>("Bud" + side + "Size"), axis, inside ? 0.46 : 1);
+      Glide(G<TranslateTransform>(side + "RingMove"), TranslateTransform.YProperty, inside ? -27 : 0);
+      Glide(G<Canvas>("Xray" + side), UIElement.OpacityProperty, inside ? 0.8 : 0, inside ? 0.25 : 0);
+      Glide(G<Canvas>("Head" + side), UIElement.OpacityProperty, inside && open ? 1 : 0, inside ? 0.25 : 0); // white where it comes out of the case
     }
-    Glide(G<TranslateTransform>("CellLMove"), TranslateTransform.XProperty, hug ? 36 : 0); Glide(G<TranslateTransform>("CellRMove"), TranslateTransform.XProperty, hug ? -36 : 0); Glide(G<TranslateTransform>("CRingMove"), TranslateTransform.YProperty, hug ? -71 : 0);
-    foreach (var axis in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) { Glide(G<ScaleTransform>("CaseSize"), axis, hug ? 0.84 : 1); Glide(G<ScaleTransform>("CRingSize"), axis, hug ? 0.78 : 1); }
-    Glide(G<TranslateTransform>("CaseLid"), TranslateTransform.YProperty, open ? -7 : 0);
+    Glide(G<TranslateTransform>("CellLMove"), TranslateTransform.XProperty, !box ? 46 : inL ^ inR ? 31 : 45); Glide(G<TranslateTransform>("CellRMove"), TranslateTransform.XProperty, !box ? -46 : inL ^ inR ? -31 : -45); G<StackPanel>("CellC").IsHitTestVisible = box;
+    foreach (var axis in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Glide(G<ScaleTransform>("CaseSize"), axis, hug ? 0.84 : 1.06);
+    Glide(G<TranslateTransform>("CRingMove"), TranslateTransform.YProperty, hug ? 0 : -10); Glide(G<TranslateTransform>("CaseLid"), TranslateTransform.YProperty, open ? -7 : 0);
   }
-  static void Glide(IAnimatable what, DependencyProperty p, double to) { what.BeginAnimation(p, new DoubleAnimation(to, TimeSpan.FromSeconds(0.3)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }); }
+  static void Glide(IAnimatable what, DependencyProperty p, double to, double wait = 0) { what.BeginAnimation(p, new DoubleAnimation(to, TimeSpan.FromSeconds(0.35)) { BeginTime = TimeSpan.FromSeconds(wait), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }); }
   static System.Drawing.Icon Faint(System.Drawing.Icon i) {
     using (var from = i.ToBitmap()) using (var to = new System.Drawing.Bitmap(from.Width, from.Height)) {
       using (var g = System.Drawing.Graphics.FromImage(to)) using (var a = new System.Drawing.Imaging.ImageAttributes()) {
@@ -334,7 +343,7 @@ class App {
   int caseLast = -1; // the case speaks only when it is open or charging the AirPods: until then, its last known level
   void Cell(string k, int v, bool charging) {
     G<Grid>(k + "Ring").Visibility = v < 0 ? Visibility.Hidden : Visibility.Visible; if (v < 0) return;
-    G<TextBlock>(k + "T").Text = v + "%"; var arc = G<System.Windows.Shapes.Path>(k + "Arc"); arc.Stroke = v <= 20 && !charging ? RingRed : RingGreen; arc.Data = Arc(v / 100.0, 21, 19.25);
+    G<TextBlock>(k + "T").Text = v + "%"; var arc = G<System.Windows.Shapes.Path>(k + "Arc"); arc.Stroke = v <= 20 && !charging ? RingRed : RingGreen; arc.Data = Arc(v / 100.0, 19, 17);
     var n = G<Border>(k + "N"); n.Visibility = charging ? Visibility.Visible : Visibility.Collapsed; n.ToolTip = L.T("charging");
   }
   static readonly Brush RingGreen = B("#30D158"), RingRed = B("#FF453A");
