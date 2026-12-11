@@ -9,7 +9,7 @@
 
 That's it. That's the app.
 
-## Five steps to hear a song
+## On Windows, they stay behind
 
 Between an iPhone and a Mac, AirPods just follow you. You never think about it.
 

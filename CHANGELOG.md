@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 (2026-12-11)
+
+- The AirPods in the window look much more like the real ones, light and shadow included.
+
 ## 0.3.1 (2026-12-11)
 
 - Pick up your iPhone and the AirPods go as soon as its screen lights up. The iPad still waits for you to unlock it.
