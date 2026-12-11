@@ -65,17 +65,17 @@ interface IChan { [PreserveSig] int GetChannelCount(out int n); [PreserveSig] in
 
 class Ep {
   public string Id, Name = "", Iface = ""; public int Flow, State; // State: 1 active, 2 disabled, 4 not present, 8 unplugged
-  public Guid Cont; public string Model = ""; // the physical device, and its name if it is a known pair of AirPods
+  public Guid Cont; public string Model = "", Pid = ""; // the physical device, its name if it is a known model, and its product id if it is made by Apple but unknown
   public string Desc = "", Bus = ""; public int Form = -1; // Form: 1 speakers, 3 headphones, 5 headset, 9 screen or TV
   public bool Head { get { return Form == 3 || Form == 5; } }
   public string Given { get { return Iface.Replace(" - Find My", ""); } } // the name its owner gave it
   public string Title { get {
-    if (Air) return Model != "" ? Model : "AirPods";
+    if (Air) return Model != "" ? Model : Pid == "" || Iface == "" || Iface.IndexOf("airpods", StringComparison.OrdinalIgnoreCase) >= 0 ? "AirPods" : Given;
     if (Bus == "INTELAUDIO" || Bus == "HDAUDIO") return Form == 1 ? L.T("speakers") : Head ? L.T("wired") : Desc;
     return Iface != "" ? Iface : Desc;
   } }
   public string Icon { get { return Head ? "\uE7F6" : Form == 1 && (Bus == "INTELAUDIO" || Bus == "HDAUDIO") ? "\uE7F8" : "\uE7F5"; } }
-  public bool Air { get { return Model != "" || Iface.IndexOf("airpods", StringComparison.OrdinalIgnoreCase) >= 0; } }
+  public bool Air { get { return Model != "" || Pid != "" || Iface.IndexOf("airpods", StringComparison.OrdinalIgnoreCase) >= 0; } }
 }
 class Snap {
   public Ep Music, Mic, PcMic, Out; public string OutId = ""; public List<Ep> Outs, Past; public bool Connected, MicOn, MicDefault, OutAir, Mute; public float Vol = -1; public int CallRate; // Hz in calls: 16000 is the best AirPods can do on Windows, 8000 is poor
@@ -99,15 +99,16 @@ static class Audio {
 
   // Apple's Bluetooth product ids.
   static readonly Dictionary<string, string> Models = new Dictionary<string, string> {
-    { "2002", "AirPods" }, { "200F", "AirPods 2" }, { "2013", "AirPods 3" }, { "2019", "AirPods 4" }, { "201B", "AirPods 4 ANC" },
+    { "2002", "AirPods" }, { "200F", "AirPods 2" }, { "2013", "AirPods 3" }, { "2019", "AirPods 4" }, { "201B", "AirPods 4 ANC" }, { "2030", "AirPods 5" }, { "2036", "AirPods 5" },
     { "200E", "AirPods Pro" }, { "2014", "AirPods Pro 2" }, { "2024", "AirPods Pro 2" }, { "2027", "AirPods Pro 3" },
     { "200A", "AirPods Max" }, { "201F", "AirPods Max" } };
   static readonly Dictionary<string, string> known = new Dictionary<string, string>();
   static string ModelOf(string id) {
     string m; lock (known) if (known.TryGetValue(id, out m)) return m;
     string dev = DeviceOf(id); if (dev == null) return ""; // not reachable right now: try again next time
-    var x = System.Text.RegularExpressions.Regex.Match(dev, @"vid&0001004c_pid&([0-9a-f]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    m = x.Success && Models.ContainsKey(x.Groups[1].Value.ToUpperInvariant()) ? Models[x.Groups[1].Value.ToUpperInvariant()] : "";
+    var x = System.Text.RegularExpressions.Regex.Match(dev, @"vid&(?:0001004c|000205ac)_pid&([0-9a-f]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    string pid = x.Groups[1].Value.ToUpperInvariant();
+    if (!x.Success) m = ""; else if (!Models.TryGetValue(pid, out m)) m = dev.IndexOf("0000110b", StringComparison.OrdinalIgnoreCase) >= 0 ? "?" + pid : ""; // a newer model, or Beats: headphones, not an iPhone
     lock (known) known[id] = m; return m;
   }
   public static List<Ep> Endpoints() {
@@ -122,7 +123,7 @@ static class Audio {
         l.Add(e);
       }
     }
-    foreach (var e in l.Where(x => x.Bus == "BTHENUM").ToList()) { string m = ModelOf(e.Id); if (m != "") foreach (var o in l.Where(x => x.Cont == e.Cont)) o.Model = m; }
+    foreach (var e in l.Where(x => x.Bus == "BTHENUM").ToList()) { string m = ModelOf(e.Id); if (m != "") foreach (var o in l.Where(x => x.Cont == e.Cont)) if (m[0] == '?') o.Pid = m.Substring(1); else o.Model = m; }
     return l;
   }
   // The sound quality Windows has agreed with a device, in Hz. It can be read without opening or even enabling it.

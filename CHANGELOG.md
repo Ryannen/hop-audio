@@ -2,11 +2,18 @@
 
 ## Unreleased
 
+- Pick up your iPhone and Hop lets the AirPods go at once; touch the PC and they come right back. The last one you touch wins, except during a call on the PC.
+- Check for Updates: Hop looks for a new version once a day and installs it with one click. A dot on ⋯ says there is one.
+- Works with all headphones made by Apple, including newer AirPods and Beats, even if you renamed them.
+- Connect tries harder: it turns Bluetooth on if it's off, asks again if a request gets lost, and tells you what's wrong if it can't.
+- Automatic connection no longer stops on PCs where Bluetooth gives errors.
+- Finds Bluetooth adapters of any kind, not just USB and PCI ones.
+- Hop keeps a small diary of its own connections and errors on your PC, to help solve problems.
 - The AirPods in the window look like yours: AirPods, AirPods Pro or AirPods Max.
 - Update Bluetooth: Hop finds the right driver for your adapter in Microsoft's catalog, checks it and installs it if you say yes. If there isn't one, it opens a web search for your PC. Hop also checks on its own, about once a month, and you can always continue without updating.
 - Pairing is automatic: Hop looks for your AirPods and pairs them as soon as it sees them.
 - The battery shows up at once when the AirPods connect.
-- Test Headphones: right, left, then all around you.
+- Test Headphones: right, left, then all around you, about a second after you click.
 - A shorter menu. Hop now follows the language of Windows.
 - The case is in the window too: the AirPods gather around it, slip inside when they charge, and you can see all three batteries.
 - On models with noise cancellation, a small ANC label shows how to switch it.

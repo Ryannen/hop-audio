@@ -19,24 +19,19 @@ static class BtDriver {
   public class Adapter { public string Name = "", Id = "", Version = "", Maker = ""; public DateTime Date; }
   public class Offer { public string Id, Version, Date; }
 
-  [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, uint flags);
-  const string BtClass = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}", Catalog = "https://www.catalog.update.microsoft.com/";
+  const string Catalog = "https://www.catalog.update.microsoft.com/";
   static string Sys(string exe) { return Path.Combine(Environment.SystemDirectory, exe); }
 
   // The Bluetooth adapter this PC is using.
   public static Adapter Find() {
-    foreach (var bus in new[] { "USB", "PCI" }) using (var b = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + bus)) {
-      if (b == null) continue;
-      foreach (var hw in b.GetSubKeyNames()) using (var h = b.OpenSubKey(hw)) foreach (var inst in h.GetSubKeyNames()) using (var k = h.OpenSubKey(inst)) {
-        uint node; string id = bus + "\\" + hw, cls = k.GetValue("ClassGUID") as string, drv = k.GetValue("Driver") as string;
-        if (drv == null || !string.Equals(cls, BtClass, StringComparison.OrdinalIgnoreCase) || CM_Locate_DevNodeW(out node, id + "\\" + inst, 0) != 0) continue;
-        var a = new Adapter { Id = id, Name = ((k.GetValue("FriendlyName") ?? k.GetValue("DeviceDesc")) as string ?? "").Split(';').Last() };
-        using (var d = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + drv)) if (d != null) {
-          a.Version = d.GetValue("DriverVersion") as string ?? ""; a.Maker = d.GetValue("ProviderName") as string ?? "";
-          var t = d.GetValue("DriverDateData") as byte[]; if (t != null && t.Length == 8) a.Date = DateTime.FromFileTimeUtc(BitConverter.ToInt64(t, 0));
-        }
-        return a;
+    foreach (var full in Health.Adapters()) using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + full)) {
+      string drv = k == null ? null : k.GetValue("Driver") as string; if (drv == null) continue;
+      var a = new Adapter { Id = full.Substring(0, full.LastIndexOf('\\')), Name = ((k.GetValue("FriendlyName") ?? k.GetValue("DeviceDesc")) as string ?? "").Split(';').Last() };
+      using (var d = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + drv)) if (d != null) {
+        a.Version = d.GetValue("DriverVersion") as string ?? ""; a.Maker = d.GetValue("ProviderName") as string ?? "";
+        var t = d.GetValue("DriverDateData") as byte[]; if (t != null && t.Length == 8) a.Date = DateTime.FromFileTimeUtc(BitConverter.ToInt64(t, 0));
       }
+      return a;
     }
     return null;
   }

@@ -7,7 +7,8 @@ using Microsoft.Win32;
 // Automatic PC <-> iPhone handoff. The pairing is never removed, only the audio link moves.
 //  To the PC:     hungrily. Touch the mouse or keyboard, open the lid, wake or unlock the PC, and it connects at once,
 //                 even if the iPhone is playing. Never during a phone call.
-//  To the iPhone: the iPhone takes them when it plays, or at once when you lock the PC (never while an app is recording).
+//  To the iPhone: at once when you pick it up, whatever is playing, or when you lock the PC. Never while an app is recording.
+//  The last thing you touched wins.
 class Auto {
   [StructLayout(LayoutKind.Sequential)] struct Lii { public uint Size, Time; }
   [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref Lii i);
@@ -21,7 +22,8 @@ class Auto {
   PowerSub screen; int screenWas = -1;
 
   public volatile bool ManualOff; volatile bool locked;
-  bool wasConnected, wasLocked; double idleWas; DateTime lost, lastSound, soundSince, nextTry, lastTick; long hungry;
+  bool wasConnected, wasLocked; double idleWas; DateTime lost, lastSound, soundSince, nextTry, lastTick, asked, heard, freed; bool truce; // asked: since when it has been trying to connect AirPods it can hear
+  long hungry;
 
   // For half a minute it looks for the AirPods everywhere, even before hearing them.
   void Hungry() { Interlocked.Exchange(ref hungry, DateTime.Now.AddSeconds(30).Ticks); }
@@ -36,7 +38,7 @@ class Auto {
     screen = new PowerSub { Call = (c, t, p) => { try { int on = Marshal.ReadInt32(p, 20); if (on == 1 && screenWas == 0) Hungry(); screenWas = on; } catch { } return 0; } };
     try { var g = new Guid("6fe69556-704a-47a0-8f24-c28d936fda47"); IntPtr h; PowerSettingRegisterNotification(ref g, 2, ref screen, out h); } catch { }
     Hungry();
-    var th = new Thread(() => { while (true) { try { Tick(); } catch { } Thread.Sleep(150); } }) { IsBackground = true };
+    var th = new Thread(() => { try { Link.Repair(); } catch (Exception x) { Diary.Error("repair", x); } while (true) { try { Tick(); } catch (Exception x) { Diary.Error("auto", x); } Thread.Sleep(150); } }) { IsBackground = true };
     th.SetApartmentState(ApartmentState.MTA); th.Start();
   }
 
@@ -44,22 +46,33 @@ class Auto {
     var now = DateTime.Now; double idle = Idle();
     if (lastTick != default(DateTime) && (now - lastTick).TotalSeconds > 20 || idleWas > 60 && idle < 2) Hungry(); // the PC was asleep, or you were away
     lastTick = now; idleWas = idle;
-    var s = Audio.Read(); bool connected = s.Connected;
-    Bt.Listen(!connected);
+    var s = Audio.Read(); bool connected = s.Connected, touched = idle < 2 && now.AddSeconds(-idle) > freed.AddSeconds(1); // touched: the PC, after picking up the phone
+    try { Bt.Listen(!connected); } catch (Exception x) { Diary.Error("listen", x); } // no Bluetooth LE: it still connects when you come back to the PC
+    if (connected || ManualOff || locked) { if (connected && asked != DateTime.MinValue) Diary.Connected("auto", asked); asked = DateTime.MinValue; } else if (asked != DateTime.MinValue && (now - heard).TotalSeconds > 30) { asked = DateTime.MinValue; Diary.Failed("auto", Health.Why()); }
     if (locked) { wasLocked = true; if (!IsHungry) { if (connected && !Audio.Recording()) Release(); return; } } // at the lock screen after waking: connect already, before you sign in
-    else if (wasLocked) { wasLocked = wasConnected = ManualOff = false; lost = nextTry = DateTime.MinValue; }
-    if (connected) { wasConnected = true; return; }
+    else if (wasLocked) { wasLocked = wasConnected = ManualOff = truce = false; lost = nextTry = DateTime.MinValue; }
+    if (connected) {
+      wasConnected = true; if (touched || (now - freed).TotalSeconds > 8) truce = false; // until then, a connection already under way is undone
+      if (Phone.Picked() && !Audio.Recording()) Truce();
+      if (truce && !Audio.Recording()) { try { Bt.PauseMedia(); } catch { } Audio.Bluetooth(false); if (!Wait(false)) Diary.Write("did not let go"); }
+      return;
+    }
 
-    if (wasConnected) { wasConnected = false; lost = now; }
+    if (wasConnected) { wasConnected = false; lost = now; if (!ManualOff) Diary.Write("gone"); }
+    if (Phone.Picked()) Truce();
     if (ManualOff || s.Out != null && s.Out.Head && !s.Out.Air) return; // you are listening on other headphones
-    if ((idle < 2 || IsHungry) && now > lost.AddSeconds(1) && now >= nextTry) { if (Grab(IsHungry)) return; } // you are using the PC
+    if (truce && touched) Hungry();
+    if (IsHungry) truce = false;
+    if (!truce && (idle < 2 || IsHungry) && now > lost.AddSeconds(1) && now >= nextTry) { if (Grab(IsHungry)) return; } // you are using the PC
     if (locked) return;
     if (Audio.Peak() > Silence) { if ((now - lastSound).TotalSeconds > 4) soundSince = now; lastSound = now; }
     // Something you started on the PC after the AirPods left; one second, so short notification sounds do not count.
-    bool playing = idle < 20 && (now - lastSound).TotalSeconds < 2 && soundSince > lost.AddSeconds(1) && (now - soundSince).TotalSeconds >= 1;
+    bool playing = idle < 20 && (now - lastSound).TotalSeconds < 2 && soundSince > lost.AddSeconds(1) && (now - soundSince).TotalSeconds >= 1 && !truce;
     if (playing && now >= nextTry) Grab(false);
   }
 
+  // You picked up the phone: the AirPods are its own until you touch the PC again.
+  void Truce() { truce = true; freed = DateTime.Now; Interlocked.Exchange(ref hungry, 0); Diary.Write("phone picked up"); }
   void Release() {
     if (Audio.Peak() > Silence) { Bt.PauseMedia(); bool quiet = false; for (int i = 0; i < 4 && !quiet; i++) quiet = Audio.Peak() <= Silence; if (!quiet) return; } // or the sound would jump to the speakers
     Audio.Bluetooth(false); Wait(false);
@@ -68,8 +81,10 @@ class Auto {
     int use = Bt.Near();
     if (use < 0 && !blind) return false; // not nearby, or inside the closed case
     if (use == 6 || use == 7) return false; // on a phone call
-    if (Audio.Bluetooth(true) > 0 && Wait(true)) { var s = Audio.Read(); if (s.Connected && !s.OutAir) Audio.SetDefault(s.Music.Id); return true; }
-    nextTry = DateTime.Now.AddSeconds(use < 0 ? 1.5 : 0.5); return false;
+    var start = DateTime.Now; if (use >= 0) { heard = start; if (asked == DateTime.MinValue) asked = start; }
+    Func<bool> stop = () => { int n = Bt.Near(); return n == 6 || n == 7 || Phone.Waiting || use < 0 && n >= 0; }; // a phone call began, you picked up the phone, or now it can hear them
+    if (Link.Try(6, stop)) { Diary.Connected("auto", asked == DateTime.MinValue ? start : asked); asked = DateTime.MinValue; var s = Audio.Read(); if (s.Connected && !s.OutAir) Audio.SetDefault(s.Music.Id); return true; }
+    nextTry = DateTime.Now.AddSeconds(use < 0 && Bt.Near() < 0 ? 1.5 : 0.5); return false;
   }
   static bool Wait(bool connected) { for (int i = 0; i < 40; i++) { if (Audio.Read().Connected == connected) return true; Thread.Sleep(150); } return false; }
 }

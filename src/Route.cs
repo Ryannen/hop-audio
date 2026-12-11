@@ -15,7 +15,9 @@ static class Route {
   const string Key = @"Software\Hop";
   static readonly object gate = new object(); static readonly List<string> hidden = Load();
   static volatile bool stopped; static bool guard, onAir; static string last; static DateTime hold;
-  static int misses; static bool inCall, carried; static DateTime joined; static float vol = -1, seenVol = -1, callVol = -1; static DateTime volSince, callStart, callEnd, calm;
+  static DateTime goneAt, changed; // goneAt: since when the AirPods seem to be missing
+  static HashSet<string> behind;
+  static bool inCall, carried; static DateTime joined; static float vol = -1, seenVol = -1, callVol = -1; static DateTime volSince, callStart, callEnd, calm;
 
   static List<string> Load() { using (var k = Registry.CurrentUser.CreateSubKey(Key)) return ((string[])k.GetValue("Hidden", new string[0])).ToList(); }
   static void Save() { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("Hidden", hidden.ToArray(), RegistryValueKind.MultiString); }
@@ -43,7 +45,7 @@ static class Route {
     var now = Audio.Read(); if (!now.Connected) Restore(); else { if (!now.OutAir) Audio.SetDefault(now.Music.Id); if (hidden.Count > 0) StartGuard(); } // already routed: no gap when the app restarts
     if (HiddenMic != "") { Shield(); ShowMic(); } // hidden by an older version
     joined = DateTime.Now;
-    var t = new Thread(() => { bool was = now.Connected; while (!stopped) { try { Tick(ref was); } catch { } Thread.Sleep(500); } }) { IsBackground = true };
+    var t = new Thread(() => { bool was = now.Connected; while (!stopped) { try { Tick(ref was); } catch (Exception x) { Diary.Error("route", x); } Thread.Sleep(500); } }) { IsBackground = true };
     t.SetApartmentState(ApartmentState.MTA); t.Start();
   }
   // The AirPods microphone, if an older version of Hop left it hidden.
@@ -60,21 +62,30 @@ static class Route {
   static void Tick(ref bool was) {
     var s = Audio.Read();
     bool gone = !s.Connected && was || s.OutId == "";
-    if (gone && (DateTime.Now < calm || ++misses < 3)) return; // a short Bluetooth blink must not throw the sound onto the speakers
-    if (!gone) misses = 0;
+    if (!gone) goneAt = DateTime.MinValue; else if (goneAt == DateTime.MinValue) goneAt = DateTime.Now;
+    if (gone && (DateTime.Now < calm || (DateTime.Now - goneAt).TotalSeconds < 1)) return; // a short Bluetooth blink must not throw the sound onto the speakers
     if (!s.Connected && was) { was = false; if (onAir) try { Bt.PauseMedia(); } catch { } } // like a Mac: music pauses instead of jumping to the speakers
-    if (s.Connected && !was) { was = true; joined = DateTime.Now; if (!s.OutAir) { Audio.SetDefault(s.Music.Id); return; } }
+    if (s.Connected && !was) { was = true; joined = changed = DateTime.Now; if (!s.OutAir) { Audio.SetDefault(s.Music.Id); return; } }
     // Windows makes the AirPods the default microphone when they connect, and any app that listens would spoil the sound.
     // Hop gives that back to the PC: the AirPods microphone is used only by the apps where you choose it.
     if (s.MicDefault && s.PcMic != null && (DateTime.Now - joined).TotalSeconds < 6) Audio.SetDefault(s.PcMic.Id);
-    onAir = s.OutAir && s.Connected; KeepVolume(s); try { Ear.Tick(s); } catch { } // a PC without Bluetooth LE still works
+    onAir = s.OutAir && s.Connected; KeepVolume(s); try { Ear.Tick(s); } catch (Exception x) { Diary.Error("ear", x); } // a PC without Bluetooth LE still works
     if (s.OutId != last) {
-      bool first = last == null; last = s.OutId;
+      bool first = last == null; last = s.OutId; changed = DateTime.Now; behind = null;
       if (!first || !s.Connected) { Hold(1.5); Restore(); }
     }
     if (s.OutId == "") { Restore(); return; } // nothing left to play on
     if ((DateTime.Now - LastUsed(s.OutId)).TotalMinutes > 10) Used(s.OutId);
-    foreach (var e in Audio.Endpoints().Where(x => x.Flow == 0 && x.State == 1 && !x.Air && x.Form != 9 && x.Id != s.OutId)) if (Audio.Users(e.Id).Count > 0) Hide(e.Id);
+    foreach (var e in Audio.Endpoints().Where(x => x.Flow == 0 && x.State == 1 && !x.Air && x.Form != 9 && x.Id != s.OutId)) {
+      var apps = Audio.Users(e.Id); if (apps.Count == 0) continue;
+      if (s.OutAir && behind == null) behind = new HashSet<string>(apps);
+      Hide(e.Id); // only after the app had its time to follow: pushed at once, it can go silent
+    }
+    // How long the last app took to reach the AirPods, for the diary.
+    if (behind != null && behind.Count > 0 && s.OutAir) {
+      double t = (DateTime.Now - changed).TotalSeconds; if (t > 20) behind.Clear();
+      else if (behind.All(Audio.Users(s.OutId).Contains)) { behind.Clear(); Diary.Write(string.Format(System.Globalization.CultureInfo.InvariantCulture, "apps moved {0:F1}", t)); }
+    }
   }
   // At the same volume setting, Bluetooth calls are louder than music. A call starts at a share of your music volume;
   // change the volume during a call and that share is remembered. Nothing else touches the volume.

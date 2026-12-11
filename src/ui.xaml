@@ -115,7 +115,7 @@
   </Window.Resources>
   <Grid x:Name="Root" Background="#0B0B0D">
     <StackPanel Margin="24,10,24,24">
-      <Button x:Name="BtnMore" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,0,-10,0" Padding="10,6" AutomationProperties.Name="@more"><TextBlock Style="{StaticResource Icon}" Text="&#xE712;"/></Button>
+      <Button x:Name="BtnMore" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,0,-10,0" Padding="10,6" AutomationProperties.Name="@more"><Grid><TextBlock Style="{StaticResource Icon}" Text="&#xE712;"/><Ellipse x:Name="MoreDot" Width="6" Height="6" Fill="#F2F3F5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" Visibility="Collapsed"/></Grid></Button>
       <Popup x:Name="MorePop" PlacementTarget="{Binding ElementName=BtnMore}" Placement="Left" HorizontalOffset="40" VerticalOffset="34" StaysOpen="False" AllowsTransparency="True">
         <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="MoreList" MinWidth="180"/></Border>
       </Popup>
@@ -198,6 +198,15 @@
         <TextBlock x:Name="TxtDriver" TextWrapping="Wrap" LineHeight="21" Margin="0,22,0,24" MinHeight="42"/>
         <Button x:Name="BtnDriverGo" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,0,0,8" Visibility="Collapsed"/>
         <Button x:Name="BtnDriverClose" Content="@done"/>
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="UpdatePanel" Background="#0B0B0D" Visibility="Collapsed" Padding="24">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="Hop" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock x:Name="TxtUpdate" TextWrapping="Wrap" LineHeight="21" Margin="0,22,0,24" MinHeight="42" Text="@updChecking"/>
+        <Button x:Name="BtnUpdateGo" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,0,0,8" Visibility="Collapsed"/>
+        <Button x:Name="BtnUpdateClose" Content="@done"/>
       </StackPanel>
     </Border>
 

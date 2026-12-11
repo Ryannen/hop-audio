@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -16,13 +16,46 @@ jobs:
       - name: Build
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File src/build.ps1
+      - name: Simulations
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/run.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Hop
           path: Hop.exe
           if-no-files-found: error
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  # Hop must start on any Windows, even without Bluetooth or sound.
+  try:
+    needs: build
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hop
+      - name: Self-check
+        shell: powershell
+        run: |
+          $p = Start-Process .\Hop.exe -ArgumentList '--dump', 'dump.txt' -PassThru; $null = $p.Handle
+          if (-not $p.WaitForExit(90000)) { Stop-Process $p; throw 'Hop did not finish' }
+          Get-Content dump.txt
+          if ($p.ExitCode -ne 0 -or -not (Select-String -Quiet 'connected=' dump.txt)) { throw "Hop failed: $($p.ExitCode)" }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: try
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hop
+      - shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME Hop.exe --prerelease --title "Hop $env:GITHUB_REF_NAME" --notes-file CHANGELOG.md
+        run: gh release create $env:GITHUB_REF_NAME Hop.exe --title "Hop $env:GITHUB_REF_NAME" --notes-file CHANGELOG.md

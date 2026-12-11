@@ -11,14 +11,14 @@ using Windows.Storage.Streams;
 class Batt { public int L = -1, R = -1, C = -1, Use = -1; public bool LC, RC, CC; public int Lid = -1; } // Lid: 1 open, 0 closed
 
 static class Bt {
-  static T W<T>(Windows.Foundation.IAsyncOperation<T> op) { while (op.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(50); return op.GetResults(); }
+  public static T W<T>(Windows.Foundation.IAsyncOperation<T> op) { while (op.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(50); return op.GetResults(); }
 
   // The broadcast carries the Bluetooth product id, low byte first. Windows lists it for every paired Apple (VID 004C) device.
   static string[] paired; static DateTime pairedAt;
   static bool Mine(byte[] b) {
     if (paired == null || (DateTime.Now - pairedAt).TotalMinutes > 1) {
       using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\BTHENUM"))
-        paired = k == null ? new string[0] : k.GetSubKeyNames().Where(n => n.IndexOf("VID&0001004C_PID&", StringComparison.OrdinalIgnoreCase) >= 0).Select(n => n.Substring(n.Length - 4).ToUpperInvariant()).Distinct().ToArray();
+        paired = k == null ? new string[0] : k.GetSubKeyNames().Where(n => n.IndexOf("VID&0001004C_PID&", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("VID&000205AC_PID&", StringComparison.OrdinalIgnoreCase) >= 0).Select(n => n.Substring(n.Length - 4).ToUpperInvariant()).Distinct().ToArray();
       pairedAt = DateTime.Now;
     }
     return paired.Contains(b[4].ToString("X2") + b[3].ToString("X2"));
@@ -27,9 +27,10 @@ static class Bt {
   // Apple's proximity broadcast, if it comes from a model paired with this PC.
   public static byte[] Packet(BluetoothLEAdvertisementReceivedEventArgs e) {
     foreach (var m in e.Advertisement.ManufacturerData) {
-      if (m.CompanyId != 0x4C || m.Data.Length != 27) continue;
-      var b = new byte[27]; DataReader.FromBuffer(m.Data).ReadBytes(b);
-      if (b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) { if (e.RawSignalStrengthInDBm > -78) Tell(b); return b; }
+      if (m.CompanyId != 0x4C) continue;
+      var b = new byte[m.Data.Length]; DataReader.FromBuffer(m.Data).ReadBytes(b);
+      for (int i = 0; i + 1 < b.Length; i += 2 + b[i + 1]) if (b[i] == 0x10 && b[i + 1] >= 1 && i + 2 < b.Length) Phone.Hear(e.BluetoothAddress, e.RawSignalStrengthInDBm, b[i + 2] >> 4); // an iPhone, or another Apple device
+      if (b.Length == 27 && b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) { Phone.Air(e.RawSignalStrengthInDBm); if (e.RawSignalStrengthInDBm > -78) Tell(b); return b; }
     }
     return null;
   }
@@ -53,12 +54,13 @@ static class Bt {
   }
   // What the AirPods are doing: 0 disconnected, 4 idle, 5 music, 6 call, 7 ringing; -1 not nearby. Reverse-engineered, not official.
   // Listens continuously while the AirPods are away, so the handoff can react at once.
-  static BluetoothLEAdvertisementWatcher ear; static volatile int use = -1; static long seen;
+  static BluetoothLEAdvertisementWatcher ear; static DateTime listened; static volatile int use = -1; static long seen;
   public static int Near() { return (DateTime.UtcNow.Ticks - Interlocked.Read(ref seen)) < TimeSpan.FromSeconds(4).Ticks ? use : -1; }
   public static void Listen(bool on) {
     if (on == (ear != null)) { if (!on || ear.Status == BluetoothLEAdvertisementWatcherStatus.Started) return; }
+    if (on && (DateTime.Now - listened).TotalSeconds < 3) return; // Bluetooth off or missing: no hurry
     if (ear != null) { try { ear.Stop(); } catch { } ear = null; }
-    Interlocked.Exchange(ref seen, 0); if (!on) return;
+    Interlocked.Exchange(ref seen, 0); if (!on) return; listened = DateTime.Now;
     ear = new BluetoothLEAdvertisementWatcher(); ear.ScanningMode = BluetoothLEScanningMode.Passive;
     ear.Received += (s, e) => {
       if (e.RawSignalStrengthInDBm < -78) return;
@@ -111,7 +113,7 @@ static class Bt {
             try {
               var c = d.Pairing.Custom; c.PairingRequested += (s, e) => e.Accept(); var st = W(c.PairAsync(DevicePairingKinds.ConfirmOnly)).Status;
               if (st == DevicePairingResultStatus.Paired || st == DevicePairingResultStatus.AlreadyPaired) { say("paired"); done = true; break; }
-            } catch { }
+            } catch (Exception x) { Diary.Error("pair", x); }
             say("retry");
           }
         }

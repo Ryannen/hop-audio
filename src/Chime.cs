@@ -4,7 +4,7 @@ using System.IO;
 
 // The headphone test: a warm chord on the right, its answer on the left, then a climb from ear to ear and one big hit. Made on the spot, no recordings.
 static class Chime {
-  const int Rate = 48000; public const double Left = 1.4, Both = 2.8, Length = 7, Lead = 1.6; // seconds at which each part starts; the right one is first. Lead: silence while the headphones wake up
+  const int Rate = 48000; public const double Left = 1.4, Both = 2.8, Length = 7, Lead = 0.6; // seconds at which each part starts; the right one is first. Lead: silence while the headphones finish waking up (see App.Warm)
   static float[] near, far; // left and right ear
 
   static double Smooth(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
@@ -34,7 +34,10 @@ static class Chime {
     for (int i = 0; i < ear.Length; i++) ear[i] += wet[i] * 0.055f;
   }
 
-  public static Stream Wave() {
+  // Made once, ahead of time: it takes a moment.
+  static byte[] ready; static readonly object gate = new object();
+  public static Stream Wave() { lock (gate) { if (ready == null) ready = Make(); return new MemoryStream(ready); } }
+  static byte[] Make() {
     near = new float[(int)(Length * Rate)]; far = new float[near.Length];
     Action<double, double, double[], double> chord = (at, bassHz, notes, side) => {
       Note(at, bassHz, 0.6, 0.6, side, true); Note(at, bassHz, 0.12, 0.6, 0, true);
@@ -53,6 +56,6 @@ static class Chime {
     var m = new MemoryStream(); var b = new BinaryWriter(m); int bytes = (near.Length + (int)(Lead * Rate)) * 4;
     b.Write(new[] { 'R', 'I', 'F', 'F' }); b.Write(36 + bytes); b.Write("WAVEfmt ".ToCharArray()); b.Write(16); b.Write((short)1); b.Write((short)2); b.Write(Rate); b.Write(Rate * 4); b.Write((short)4); b.Write((short)16); b.Write("data".ToCharArray()); b.Write(bytes); m.SetLength(44 + (int)(Lead * Rate) * 4); m.Position = m.Length;
     for (int i = 0; i < near.Length; i++) { double fade = Math.Min(1, (near.Length - i) / (0.6 * Rate)), k = fade * 0.75 * 32767; b.Write((short)(Math.Tanh(1.8 * near[i] / top) / Math.Tanh(1.8) * k)); b.Write((short)(Math.Tanh(1.8 * far[i] / top) / Math.Tanh(1.8) * k)); }
-    near = far = null; m.Position = 0; return m;
+    near = far = null; return m.ToArray();
   }
 }

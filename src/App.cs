@@ -47,6 +47,8 @@ class App {
     L.Set(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName); // the language of Windows, or English
     if (a.Length == 2 && a[0] == "--dump") { Dump(a[1]); return 0; }
     if (a.Length == 2 && a[0] == "--driver") { DriverCheck(a[1]); return 0; }
+    if (a.Length == 2 && a[0] == "--update") { UpdateCheck(a[1]); return 0; }
+    if (a.Length == 2 && a[0] == "--after") { try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(15000); } catch (ArgumentException) { } Thread.Sleep(1500); } // just updated: the old version goes first
     if (a.Length == 2 && a[0] == "--guard") { Route.Guard(int.Parse(a[1])); return 0; }
     string shot = a.Length == 2 && a[0] == "--shot" ? a[1] : null; bool first = true; Mutex mx = null;
     if (shot == null) mx = new Mutex(true, "Hop_single", out first);
@@ -54,11 +56,20 @@ class App {
     if (!first) { showEv.Set(); return 0; } // already running: bring that window up
     var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
     app.SessionEnding += (s, e) => Route.Stop();
-    app.DispatcherUnhandledException += (s, e) => { MessageBox.Show(e.Exception.Message, "Hop"); e.Handled = true; };
+    if (shot == null) { Diary.On = true; Diary.Write("start " + Update.Mine); }
+    AppDomain.CurrentDomain.UnhandledException += (s, e) => { var x = e.ExceptionObject as Exception; if (x != null) Diary.Error("crash", x); };
+    app.DispatcherUnhandledException += (s, e) => { Diary.Error("window", e.Exception); MessageBox.Show(e.Exception.Message, "Hop"); e.Handled = true; };
     var me = new App { shot = shot }; me.Build();
     if (shot == null) Loop(() => { while (true) { showEv.WaitOne(); me.Ui(me.Open); } });
     if (!(a.Length == 1 && a[0] == "--tray")) me.Open();
     app.Run(); GC.KeepAlive(mx); return 0;
+  }
+  // Looks for the newest Hop on GitHub and checks the download, without installing anything.
+  static void UpdateCheck(string path) {
+    using (var f = new StreamWriter(path)) {
+      f.WriteLine("mine={0} newer={1}", Update.Mine, (Update.Latest(Update.Mine) ?? new Update.Found()).Version); var o = Update.Latest(new Version(0, 0)); if (o == null) return;
+      string file = path + ".download"; f.WriteLine("newest={0} verified={1}", o.Version, Update.Download(o, file)); o.Sha = new string('0', 64); f.WriteLine("tampered accepted={0}", Update.Download(o, file));
+    }
   }
   // Looks for a Bluetooth driver and checks the download, without installing anything.
   static void DriverCheck(string path) {
@@ -72,13 +83,14 @@ class App {
   static void Dump(string path) {
     var s = Audio.Read();
     using (var f = new StreamWriter(path)) {
+      f.WriteLine("bluetooth={0} adapters={1}", Health.Why(), Health.Adapters().Count); f.WriteLine("connections={0}", Diary.Summary());
       foreach (var e in Audio.Endpoints().Where(x => x.State != 4)) f.WriteLine("{0} state={1} air={2} ks={3} {4}", e.Flow == 0 ? "out" : "in ", e.State, e.Air, e.Air && Audio.CanKs(e.Id), e.Name);
       f.WriteLine("connected={0} micOn={1} micDefault={2} outAir={3} vol={4} mute={5} micUsers=[{6}]", s.Connected, s.MicOn, s.MicDefault, s.OutAir, s.Vol, s.Mute, string.Join(",", s.MicUsers));
       f.WriteLine("elsewhere=[{0}]", string.Join(",", s.Elsewhere));
       f.WriteLine("outs=[{0}] past=[{1}]", string.Join(", ", s.Outs.Select(x => x.Title)), string.Join(", ", s.Past.Select(x => x.Title)));
       f.WriteLine("pcMic={0}", s.PcMic == null ? "-" : s.PcMic.Name);
       if (s.MicOn) f.WriteLine("visibility no-op hr=0x{0:X8}", Audio.Visible(s.Mic.Id, true)); // already visible: only tests permission
-      var b = Bt.Scan(12000);
+      Batt b = null; try { b = Bt.Scan(12000); } catch (Exception x) { f.WriteLine("scan={0}", x.GetType().Name); } // no Bluetooth LE
       f.WriteLine("peak={0:F4} recording={1} idle={2:F0}s use={3}", Audio.Peak(), Audio.Recording(), Auto.Idle(), b == null ? -1 : b.Use);
       f.WriteLine(b == null ? "battery=none" : string.Format("battery L={0} R={1} C={2} charging={3}/{4}/{5}", b.L, b.R, b.C, b.LC, b.RC, b.CC));
     }
@@ -94,7 +106,7 @@ class App {
     Collect(w); w.Language = XmlLanguage.GetLanguage(L.Code);
     G<Image>("CoinBtc").Source = Donate.Coin(false); G<Image>("CoinLn").Source = Donate.Coin(true);
     G<TextBox>("TxtBtc").Text = Donate.Bitcoin; G<TextBox>("TxtLn").Text = Donate.Lightning;
-    foreach (var n in new[] { "Support", "Donate", "Pair", "Driver" }) { string k = n; G<Button>("Btn" + k + "Close").Click += (s, e) => G<Border>(k + "Panel").Visibility = Visibility.Collapsed; }
+    foreach (var n in new[] { "Support", "Donate", "Pair", "Driver", "Update" }) { string k = n; G<Button>("Btn" + k + "Close").Click += (s, e) => G<Border>(k + "Panel").Visibility = Visibility.Collapsed; }
     G<Button>("BtnMore").Click += (s, e) => More();
     G<Button>("BtnCopyBtc").Click += (s, e) => Copy("BtnCopyBtc", "copy", Donate.Bitcoin);
     G<Button>("BtnCopyLn").Click += (s, e) => Copy("BtnCopyLn", "copy", Donate.Lightning);
@@ -102,7 +114,7 @@ class App {
     G<Button>("BtnReport").Click += (s, e) => Process.Start(ReportUrl + "&diagnostics=" + Uri.EscapeDataString(Diagnostics())); // opens the form already filled in
     G<Ellipse>("Lamp").Fill = lampBrush; lampTimer.Tick += (s, e) => LampStep();
     G<Button>("BtnConn").Click += (s, e) => { if (snap.Music == null) Panel("Pair"); else Connect(true); };
-    G<Button>("BtnFix").Click += (s, e) => { Fix(); pollKick.Set(); }; G<Button>("BtnDriverGo").Click += (s, e) => driverGo();
+    G<Button>("BtnFix").Click += (s, e) => { Fix(); pollKick.Set(); }; G<Button>("BtnDriverGo").Click += (s, e) => driverGo(); G<Button>("BtnUpdateGo").Click += (s, e) => updateGo();
     G<Slider>("Vol").ValueChanged += (s, e) => { if (rendering) return; volTouched = DateTime.Now; if (snap.Mute) Audio.SetMute(snap.Mute = false); Audio.SetVol((float)(e.NewValue / 100)); };
     G<System.Windows.Controls.ToolTip>("AncTip").Opened += (s, e) => { foreach (var f in new[] { "FingerL", "FingerR" }) G<TranslateTransform>(f).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, f == "FingerL" ? 6 : -6, TimeSpan.FromSeconds(0.5)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }); }; // the fingers press the stem
     G<Button>("BtnAuto").Click += (s, e) => { var t = G<System.Windows.Controls.ToolTip>("AutoTip"); t.PlacementTarget = G<Button>("BtnAuto"); t.IsOpen = true; };
@@ -112,7 +124,7 @@ class App {
     if (shot == null) { AtStartup(); Route.Start(); auto.Start(); Tray(); }
     Ear.Changed += () => { Ui(ShowEar); pollKick.Set(); }; ShowEar();
     Bt.Level += b => Ui(() => { battAt = DateTime.Now; if (lastBatt != null && Same(b, lastBatt)) return; lastBatt = b; ShowBatt(); });
-    Loop(PollLoop); Loop(BattLoop);
+    Loop(PollLoop); Loop(BattLoop); if (shot == null) Loop(UpdateLoop);
   }
 
   // Texts written as @key in ui.xaml are filled in from the current language.
@@ -132,8 +144,9 @@ class App {
     var pop = G<Popup>("MorePop"); var list = G<StackPanel>("MoreList"); list.Children.Clear();
     var items = new List<KeyValuePair<string, Action>>(); Action<string, Action> add = (t, a) => items.Add(new KeyValuePair<string, Action>(t, a));
     if (snap.Connected) add(L.T("disconnect"), () => Connect(false));
-    if (snap.Connected) add(L.T(playing ? "stop" : "test"), TestSound);
+    if (snap.Connected) { add(L.T(playing ? "stop" : "test"), TestSound); if (!playing) Warm(snap.Music.Id); }
     add(L.T("pair"), () => Panel("Pair")); add(null, null);
+    add(newer != null ? L.F("updNew", newer.Version) : L.T("update"), UpdateHop);
     add(L.T("support"), () => Panel("Support")); add(L.T("donate"), () => Panel("Donate"));
     foreach (var i in items) {
       if (i.Key == null) { list.Children.Add(new Border { Height = 1, Background = B("#34343A"), Margin = new Thickness(8, 4, 8, 4) }); continue; }
@@ -168,12 +181,12 @@ class App {
   }
   // Technical details only: no names, no addresses.
   string Diagnostics() {
-    return string.Format("Hop {0}\nWindows {1}\nModel: {2}\nConnected: {3}\nIn a call: {4}\nCalls: {7} Hz\nBluetooth driver: {8}\nOutputs: {5}\nLanguage: {6}",
-      Assembly.GetExecutingAssembly().GetName().Version, Environment.OSVersion.Version, snap.Music == null ? "-" : snap.Music.Title, snap.Connected, snap.MicUsers.Count > 0,
-      snap.Outs == null ? "-" : string.Join(", ", snap.Outs.Select(x => x.Bus + "/" + x.Form)), L.Code, snap.CallRate, BtDriver.Version());
+    return string.Format("Hop {0}\nWindows {1}\nModel: {2}\nConnected: {3}\nIn a call: {4}\nCalls: {7} Hz\nBluetooth driver: {8}\nOutputs: {5}\nLanguage: {6}\nBluetooth: {9}\nConnections: {10}",
+      Assembly.GetExecutingAssembly().GetName().Version, Environment.OSVersion.Version, snap.Music == null ? "-" : snap.Music.Model != "" ? snap.Music.Model : snap.Music.Pid != "" ? "Apple " + snap.Music.Pid : "AirPods", snap.Connected, snap.MicUsers.Count > 0,
+      snap.Outs == null ? "-" : string.Join(", ", snap.Outs.Select(x => x.Bus + "/" + x.Form)), L.Code, snap.CallRate, BtDriver.Version(), Health.Why(), Diary.Summary());
   }
 
-  void Open() { w.Show(); if (shot != null) return; CheckDriver(); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); }
+  void Open() { w.Show(); if (shot != null) return; Loop(() => Chime.Wave()); CheckDriver(); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); }
   void Quit() { if (exiting) return; exiting = true; if (shot == null) Route.Stop(); if (tray != null) tray.Dispose(); Application.Current.Shutdown(); }
   // Start with Windows, so the AirPods follow you without opening anything. It can be turned off in Windows Settings, Startup Apps.
   static void AtStartup() { using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) k.SetValue("Hop", "\"" + Assembly.GetExecutingAssembly().Location + "\" --tray"); }
@@ -192,14 +205,14 @@ class App {
   }
 
   void Ui(Action a) { w.Dispatcher.BeginInvoke(a); }
-  static void Loop(ThreadStart t) { var th = new Thread(t) { IsBackground = true }; th.SetApartmentState(ApartmentState.MTA); th.Start(); }
-  void Bg(Func<string> work, Action<string> done) { Loop(() => { string r; try { r = work(); } catch (Exception x) { r = x.Message; } Ui(() => done(r)); }); }
+  static void Loop(ThreadStart t) { var th = new Thread(() => { try { t(); } catch (Exception x) { Diary.Error("thread", x); } }) { IsBackground = true }; th.SetApartmentState(ApartmentState.MTA); th.Start(); }
+  void Bg(Func<string> work, Action<string> done) { Loop(() => { string r; try { r = work(); } catch (Exception x) { Diary.Error("action", x); r = x.Message; } Ui(() => done(r)); }); }
   void Msg(string m) { var t = G<TextBlock>("TxtMsg"); t.Text = m; t.Visibility = m == "" ? Visibility.Collapsed : Visibility.Visible; }
   // One action at a time; text appears only if something goes wrong. Then refresh so the buttons show the real state.
   void Run(Func<string> work) { if (busy) return; busy = true; Msg(""); Bg(work, r => { busy = false; outSig = null; Msg(r ?? ""); pollKick.Set(); }); }
   void PollLoop() {
     while (true) {
-      try { var s = Audio.Read(); Ui(() => Render(s)); } catch { Ui(() => Msg(L.T("errAudio"))); }
+      try { var s = Audio.Read(); Ui(() => Render(s)); } catch (Exception x) { Diary.Error("audio", x); Ui(() => Msg(L.T("errAudio"))); }
       pollKick.WaitOne(switching ? 200 : visible ? 400 : 15000);
     }
   }
@@ -277,6 +290,32 @@ class App {
       Ui(() => { if (r == 0) { UpdateBluetooth(); pollKick.Set(); } else if (r == 3010) DriverSay("btRestart", null, null); else if (r == -1) DriverSay("btFound", "btInstall", () => InstallDriver(a, o), o.Version, o.Date); else DriverSay("btFail", "btSearch", () => BtDriver.SearchWeb(a)); });
     });
   }
+  // New versions. Hop looks once a day; a dot on the menu button says there is one, and nothing else happens until you want it.
+  Update.Found newer; Action updateGo;
+  void UpdateLoop() {
+    Thread.Sleep(20000); Update.Clean();
+    while (true) { try { var f = Update.Latest(Update.Mine); Ui(() => Newer(f)); } catch (Exception x) { Diary.Error("update", x); } Thread.Sleep(TimeSpan.FromDays(1)); } // offline: tomorrow
+  }
+  void Newer(Update.Found f) { newer = f; G<Ellipse>("MoreDot").Visibility = f == null ? Visibility.Collapsed : Visibility.Visible; }
+  void UpdateSay(string text, string button, Action go) {
+    G<TextBlock>("TxtUpdate").Text = text; updateGo = go; var b = G<Button>("BtnUpdateGo");
+    b.Visibility = button == null ? Visibility.Collapsed : Visibility.Visible; if (button != null) b.Content = L.T(button);
+  }
+  void UpdateHop() {
+    Panel("Update"); UpdateSay(L.T("updChecking"), null, null);
+    Loop(() => {
+      Update.Found f = null; bool failed = false; try { f = Update.Latest(Update.Mine); } catch (Exception x) { Diary.Error("update", x); failed = true; }
+      Ui(() => { if (failed) { UpdateFailed(); return; } Newer(f); if (f == null) UpdateSay(L.F("updLatest", Update.Mine), null, null); else UpdateSay(L.F("updFound", f.Version), "updGo", () => InstallUpdate(f)); });
+    });
+  }
+  void UpdateFailed() { UpdateSay(L.T("updFail"), "open", () => Process.Start(Update.Page)); }
+  void InstallUpdate(Update.Found f) {
+    UpdateSay(L.T("updBusy"), null, null);
+    Loop(() => {
+      bool ok = false; try { ok = Update.Install(f); } catch (Exception x) { Diary.Error("install", x); }
+      Ui(() => { if (!ok) { UpdateFailed(); return; } Update.Restart(); Quit(); });
+    });
+  }
   // One button, and only when there is something to do: the AirPods come back by themselves,
   // unless you disconnected them, they are busy on another device, you are listening on other headphones, or it is taking too long.
   void ShowConnect(Snap s) {
@@ -311,7 +350,7 @@ class App {
       Glide(G<Canvas>("Xray" + side), UIElement.OpacityProperty, inside ? 0.8 : 0, inside ? 0.25 : 0);
       Glide(G<Canvas>("Head" + side), UIElement.OpacityProperty, inside && open ? 1 : 0, inside ? 0.25 : 0); // white where it comes out of the case
     }
-    Glide(G<TranslateTransform>("CellLMove"), TranslateTransform.XProperty, !box ? 46 : inL ^ inR ? 31 : 45); Glide(G<TranslateTransform>("CellRMove"), TranslateTransform.XProperty, !box ? -46 : inL ^ inR ? -31 : -45); G<StackPanel>("CellC").IsHitTestVisible = box;
+    Glide(G<TranslateTransform>("CellLMove"), TranslateTransform.XProperty, G<StackPanel>("CellR").Visibility != Visibility.Visible ? 0 : !box ? 46 : inL ^ inR ? 31 : 45); Glide(G<TranslateTransform>("CellRMove"), TranslateTransform.XProperty, !box ? -46 : inL ^ inR ? -31 : -45); G<StackPanel>("CellC").IsHitTestVisible = box;
     foreach (var axis in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Glide(G<ScaleTransform>("CaseSize"), axis, hug ? 0.84 : 1.06);
     Glide(G<TranslateTransform>("CRingMove"), TranslateTransform.YProperty, hug ? 0 : -10); Glide(G<TranslateTransform>("CaseLid"), TranslateTransform.YProperty, open ? -7 : 0);
   }
@@ -328,7 +367,7 @@ class App {
   // Its own name; below, the model and whether it is connected.
   void ShowName(Snap s) {
     var e = s.Music; string name = e == null ? "AirPods" : shot != null ? "My AirPods" : e.Given; G<TextBlock>("TxtName").Text = name;
-    string m = e == null ? "" : e.Model, look = m.Contains("Max") ? "Max" : m.Contains("Pro") ? "Pro" : m == "AirPods 3" || m.StartsWith("AirPods 4") ? "Short" : m == "AirPods" || m == "AirPods 2" ? "Classic" : "Pro";
+    string m = e == null ? "" : e.Model, look = m.Contains("Max") ? "Max" : m.Contains("Pro") ? "Pro" : m == "AirPods 3" || m == "AirPods 5" || m.StartsWith("AirPods 4") ? "Short" : m == "AirPods" || m == "AirPods 2" ? "Classic" : "Pro";
     G<Image>("PodL").Source = G<Image>("PodR").Source = (ImageSource)w.FindResource(look); G<TextBlock>("LetterL").Visibility = look == "Max" ? Visibility.Collapsed : Visibility.Visible;
     G<TextBlock>("TxtState").Text = (e == null || e.Model == "" || e.Model == name ? "" : e.Model + " · ") + L.T(s.Connected ? "connected" : e == null ? "unpaired" : lastBatt != null && lastBatt.LC && lastBatt.RC ? "charging" : "disconnected");
   }
@@ -364,9 +403,7 @@ class App {
   void Connect(bool on) {
     if (busy) return; if (on && snap.Music != null) Switching(snap.Music.Id); auto.ManualOff = !on; // a manual disconnect is respected until you lock or leave the PC
     Run(() => {
-      if (!on) try { Bt.PauseMedia(); } catch { } // keeps music from jumping to the PC speakers
-      if (Audio.Bluetooth(on) > 0) for (int i = 0; i < 24; i++) { Thread.Sleep(500); if (Audio.Read().Connected == on) return null; }
-      return on ? L.T("errConnect") : L.T("errDisconnect");
+      string k = Link.Ask(on); return k == null ? null : L.T(k);
     });
   }
 
@@ -402,7 +439,7 @@ class App {
     foreach (var x in s.Outs) { var e = x; list.Children.Add(OutRow(e, e.Id == s.OutId)); }
   }
   RadioButton OutRow(Ep e, bool on) {
-    var rb = new RadioButton { GroupName = "o", Style = (Style)w.FindResource("Row"), Tag = e.Icon, IsChecked = on, IsEnabled = !busy, ToolTip = shot != null ? null : e.Name, Content = new TextBlock { Text = e.Air ? "AirPods" : e.Title, TextTrimming = TextTrimming.CharacterEllipsis } };
+    var rb = new RadioButton { GroupName = "o", Style = (Style)w.FindResource("Row"), Tag = e.Icon, IsChecked = on, IsEnabled = !busy, ToolTip = shot != null ? null : e.Name, Content = new TextBlock { Text = e.Air && e.Pid == "" ? "AirPods" : e.Title, TextTrimming = TextTrimming.CharacterEllipsis } };
     rb.Click += (s, x) => { outSig = null; Output(e); }; return rb;
   }
   void Output(Ep e) {
@@ -414,7 +451,12 @@ class App {
     });
   }
   // Right, left, then all around; the AirPod you should be hearing lights up.
-  int testing = -1; DispatcherTimer testClock;
+  int testing = -1; DispatcherTimer testClock; int warm;
+  // The AirPods take a second to wake up. While the menu is open Hop plays them silence, so the test starts as soon as you click.
+  void Warm(string id) {
+    if (Interlocked.Exchange(ref warm, 1) == 1) return;
+    Loop(() => { try { var c = Silence.Open(id); if (c != null) { Thread.Sleep(8000); c.Stop(); Marshal.FinalReleaseComObject(c); } } finally { Interlocked.Exchange(ref warm, 0); } });
+  }
   void TestSound() {
     if (playing) { EndTest(); return; }
     playing = true;
@@ -430,7 +472,7 @@ class App {
   void Shot() {
     var r = G<Grid>("Root"); string name = shot.Replace(".png", "-");
     foreach (var c in L.Codes) { SetLang(c); w.UpdateLayout(); Save(r, name + c + ".png"); }
-    SetLang("en"); foreach (var p in new[] { "Pair", "Support", "Donate" }) { var b = G<Border>(p + "Panel"); b.Visibility = Visibility.Visible; w.UpdateLayout(); Save(r, name + p.ToLower() + ".png"); b.Visibility = Visibility.Collapsed; }
+    SetLang("en"); foreach (var p in new[] { "Pair", "Support", "Donate", "Update" }) { var b = G<Border>(p + "Panel"); b.Visibility = Visibility.Visible; w.UpdateLayout(); Save(r, name + p.ToLower() + ".png"); b.Visibility = Visibility.Collapsed; }
     w.Close();
   }
   static void Save(FrameworkElement r, string path) {

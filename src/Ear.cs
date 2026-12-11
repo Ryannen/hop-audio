@@ -45,7 +45,7 @@ static class Ear {
       w.Received += (x, e) => Got(e); watcher = w; w.Start();
     }
     if (thread == null) { // reacts at once, without waiting for the next tick
-      thread = new Thread(() => { while (true) { kick.WaitOne(); try { string id; lock (gate) id = output; if (id != "") { Apply(id); Move(id); } } catch { } } }) { IsBackground = true };
+      thread = new Thread(() => { while (true) { kick.WaitOne(); try { string id; lock (gate) id = output; if (id != "") { Apply(id); Move(id); } } catch (Exception x) { Diary.Error("ear", x); } } }) { IsBackground = true };
       thread.SetApartmentState(ApartmentState.MTA); thread.Start();
       var n = new Thread(Nudge) { IsBackground = true }; n.SetApartmentState(ApartmentState.MTA); n.Start();
     }
