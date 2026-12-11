@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-11)
 
 - Pick up your iPhone and the AirPods go as soon as its screen lights up. The iPad still waits for you to unlock it.
 - The PC lets go of the AirPods in a fraction of a second, not up to three.

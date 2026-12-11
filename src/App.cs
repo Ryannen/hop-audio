@@ -27,7 +27,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Hop")]
 [assembly: AssemblyCompany("ryannen")]
 [assembly: AssemblyCopyright("Copyright 2026 ryannen")]
-[assembly: AssemblyVersion("0.3.0")]
+[assembly: AssemblyVersion("0.3.1")]
 
 class App {
   const string RepoUrl = "https://github.com/ryannen/hop-audio", ReportUrl = RepoUrl + "/issues/new?template=problem.yml";
