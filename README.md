@@ -1,0 +1,70 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Hop icon"></p>
+<h1 align="center">Hop</h1>
+<p align="center">Connect AirPods to a Windows PC. For real.</p>
+<p align="center"><img src="docs/screenshot.png" width="860" alt="The Hop window: battery, mode, output and automatic switching"></p>
+
+Hop is an app I made to (actually) connect AirPods to a Windows PC.
+
+I had already tried other apps, but I always had problems and they never worked the way I wanted. The AirPods disconnected for no apparent reason, the microphone didn't work, and other times I just couldn't connect them at all, with clunky procedures.
+
+I tried to recreate an experience that's as smooth as possible, both when switching between input/output devices on Windows and between Apple devices. Of course it's hard to get the same immediacy, and there may still be some friction.
+
+## What it does
+
+- **Keeps your sound on your AirPods.** When they connect, what the PC plays goes there, even from apps that insist on the speakers.
+- **Music or Calls.** Music gives you the best sound and uses the PC microphone. Calls uses the AirPods microphone.
+- **Shows the battery** of both AirPods and the case.
+- **Switches between PC and iPhone** on its own. This is the part that still needs the most testing.
+- **Lists your real outputs**, wired headphones included, and remembers the ones you've used.
+
+Available in English, Italian, French, Spanish, Chinese and Japanese.
+
+## Install
+
+You need Windows 11 (64-bit) and Bluetooth. Nothing else to install, no administrator rights.
+
+1. Download `Hop.exe` from [Releases](https://github.com/ryannen/hop-audio/releases) and put it in a folder where it can stay.
+2. Open it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. It happens because the app isn't signed.
+3. If your AirPods aren't paired with the PC yet, click **Pair…**
+
+To switch with the iPhone, turn on **Automatic Switching** (this also starts Hop with Windows). Then on the iPhone open **Settings**, tap your AirPods and set **Connect to This iPhone** to **Automatically**.
+
+## Good to know
+
+- So far it's only been tested with AirPods Pro 2 (USB-C).
+- In Calls the sound gets worse. It's a Bluetooth limit on Windows, I can't fix it.
+- Calls is also louder than Music. Adjust the volume once during a call and Hop remembers it. I'm still looking for a better way.
+- If your browser ignores the mode, set its microphone to **Default**. Browsers remember the one you picked by hand.
+- To keep sound where you want it, Hop can temporarily hide the other outputs in Windows. They come back when you change output, disconnect the AirPods or quit.
+- When the AirPods disconnect, music on the PC pauses instead of coming out of the speakers.
+- Battery goes in steps of 10%.
+
+## Found a bug?
+
+Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template=problem.yml), so I can keep improving it. Some problems will probably only come up once more people use it. From the app, **Support → Report a Problem…** fills in the technical details for you.
+
+## Privacy
+
+Hop doesn't use the Internet and doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. In Calls it keeps the AirPods microphone open so calls start without a gap, which is why Windows shows the microphone icon, but it never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
+
+## Uninstall
+
+1. Turn off **Automatic Switching**.
+2. Right-click the icon near the clock and choose **Quit**.
+3. Delete `Hop.exe`. To remove the settings too: `reg delete HKCU\Software\Hop /f`
+
+## Build it yourself
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src/build.ps1
+```
+
+It uses the C# compiler that comes with Windows.
+
+## License
+
+Copyright 2026 ryannen. [PolyForm Strict 1.0.0](LICENSE.md): you can look at the code and use the app for anything noncommercial. Redistributing it, modifying it or using it commercially isn't allowed. If you need something else, ask me.
+
+If you like Hop, there's a **Donate** button in the app (Bitcoin and Lightning).
+
+Made by ryannen with the help of AI (Claude), no shame in that. Thanks to the OpenPods and LibrePods projects for figuring out the Bluetooth protocol. Hop is an independent project, not affiliated with Apple. AirPods and iPhone are trademarks of Apple Inc.

@@ -1,0 +1,8 @@
+*.exe
+*.log
+
+# Working notes, kept on this PC
+CLAUDE.md
+CLAUDE.local.md
+STATUS.md
+.claude/
