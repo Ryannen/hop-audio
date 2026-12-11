@@ -8,6 +8,7 @@
 - The battery shows up at once when the AirPods connect.
 - Test Headphones: right, left, then all around you.
 - A shorter menu.
+- The case is in the window too: the AirPods gather around it, slip inside when they charge, and you can see all three batteries.
 - On models with noise cancellation, a small ANC label shows how to switch it.
 
 ## 0.2.0 (2026-12-11)

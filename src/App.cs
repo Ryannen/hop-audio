@@ -292,24 +292,28 @@ class App {
     var c = G<Button>("BtnConn"); c.Visibility = !s.Connected && (s.Music == null || needed || busy) ? Visibility.Visible : Visibility.Collapsed;
     c.Content = L.T(busy ? "checking" : s.Music == null ? "pair" : "connect"); c.IsEnabled = !busy;
   }
-  // Each AirPod is bright in your ear, faint and a little lower when you take it out. The icon near the clock fades when the sound is off.
+  // The AirPods and their case. The icon near the clock fades when the sound is off.
   System.Drawing.Icon trayOn, trayOff; int earShown = -2;
   void ShowEar() {
     int s = testing >= 0 ? testing : shot != null || snap.Connected && Ear.State < 0 ? 3 : Ear.State < 0 ? 0 : Ear.State; bool off = s >= 4; var b = G<StackPanel>("Buds");
     b.ToolTip = s == 0 ? null : L.T(off ? "outEar" : "inEar"); AutomationProperties.SetName(b, (string)b.ToolTip ?? "");
-    bool rings = snap.Connected && lastBatt != null && Math.Max(lastBatt.L, lastBatt.R) >= 0; int look = s + (rings ? 100 : 0);
-    if (look == earShown) return; bool wasOff = earShown >= 0 && earShown % 100 >= 4, ringsWere = earShown >= 100; earShown = look;
+    // In the case: the AirPod slips inside and shows through it. Out of it: the two gather around the case, which steps back.
+    bool inL = lastBatt != null && lastBatt.LC, inR = lastBatt != null && lastBatt.RC, stored = inL && inR, box = lastBatt != null && lastBatt.C >= 0 || inL || inR, open = box && (lastBatt.Lid == 1 ? snap.Connected || (DateTime.Now - battAt).TotalSeconds < 6 : lastBatt.Lid < 0 && !stored), hug = !inL && !inR; // silent and disconnected: the lid is down
+    bool rings = (snap.Connected || stored) && lastBatt != null && Math.Max(lastBatt.L, lastBatt.R) >= 0; int look = (inL ? 1600 : 0) + (inR ? 3200 : 0) + s + (rings ? 100 : 0) + (box ? 200 : 0) + (open ? 400 : 0) + (snap.Connected ? 800 : 0);
+    if (look == earShown) return; bool wasOff = earShown >= 0 && earShown % 100 >= 4; earShown = look;
     if (testing < 0 && off != wasOff && snap.Connected && Ear.State >= 0) Switching(off ? "pc" : "air");
     if (tray != null) tray.Icon = off ? trayOff : trayOn;
-    // Without the battery levels the AirPods come down into the space they leave: first the levels fade, then the AirPods move. And the other way round.
-    var time = TimeSpan.FromSeconds(0.28); var ease = new CubicEase { EasingMode = EasingMode.EaseOut }; var wait = TimeSpan.FromSeconds(rings != ringsWere ? 0.1 : 0);
-    foreach (var side in new[] { "L", "R", "C" }) { // the case follows the AirPods
-      bool on = (s & (side == "L" ? 1 : side == "R" ? 2 : 3)) != 0;
-      G<FrameworkElement>("Bud" + side).BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(on ? 1 : 0.22, time) { EasingFunction = ease });
-      G<TranslateTransform>("Bud" + side + "Move").BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation((rings ? 0 : 34) + (on || s == 0 ? 0 : 6), time) { EasingFunction = ease, BeginTime = rings ? TimeSpan.Zero : wait });
+    // One rule: brightness is state. In use, resting, away. One time and one curve for everything.
+    foreach (var side in new[] { "L", "R", "C" }) {
+      bool on = side == "L" ? (s & 1) != 0 : side == "R" ? (s & 2) != 0 : box, inside = side == "L" ? inL : side == "R" && inR; double light = inside || side == "C" && box && rings ? 1 : !snap.Connected && testing < 0 ? 0.2 : on ? 1 : 0.35;
+      Glide(G<FrameworkElement>("Bud" + side), UIElement.OpacityProperty, inside ? 0 : light); Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.XProperty, !inside ? 0 : side == "L" ? 75 : -75); if (side != "C") Glide(G<Canvas>("Xray" + side), UIElement.OpacityProperty, inside ? 0.8 : 0); Glide(G<Grid>(side + "Ring"), UIElement.OpacityProperty, !rings ? 0 : side == "C" && hug ? 0.85 : light);
+      Glide(G<TranslateTransform>("Bud" + side + "Move"), TranslateTransform.YProperty, rings ? 0 : 34);
     }
-    foreach (var side in new[] { "L", "R", "C" }) G<Grid>(side + "Ring").BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(rings ? 1 : 0, TimeSpan.FromSeconds(0.16)) { BeginTime = rings ? wait : TimeSpan.Zero });
+    Glide(G<TranslateTransform>("CellLMove"), TranslateTransform.XProperty, hug ? 36 : 0); Glide(G<TranslateTransform>("CellRMove"), TranslateTransform.XProperty, hug ? -36 : 0); Glide(G<TranslateTransform>("CRingMove"), TranslateTransform.YProperty, hug ? -71 : 0);
+    foreach (var axis in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) { Glide(G<ScaleTransform>("CaseSize"), axis, hug ? 0.84 : 1); Glide(G<ScaleTransform>("CRingSize"), axis, hug ? 0.78 : 1); }
+    Glide(G<TranslateTransform>("CaseLid"), TranslateTransform.YProperty, open ? -7 : 0);
   }
+  static void Glide(IAnimatable what, DependencyProperty p, double to) { what.BeginAnimation(p, new DoubleAnimation(to, TimeSpan.FromSeconds(0.3)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }); }
   static System.Drawing.Icon Faint(System.Drawing.Icon i) {
     using (var from = i.ToBitmap()) using (var to = new System.Drawing.Bitmap(from.Width, from.Height)) {
       using (var g = System.Drawing.Graphics.FromImage(to)) using (var a = new System.Drawing.Imaging.ImageAttributes()) {
@@ -324,9 +328,10 @@ class App {
     var e = s.Music; string name = e == null ? "AirPods" : shot != null ? "My AirPods" : e.Given; G<TextBlock>("TxtName").Text = name;
     string m = e == null ? "" : e.Model, look = m.Contains("Max") ? "Max" : m.Contains("Pro") ? "Pro" : m == "AirPods 3" || m.StartsWith("AirPods 4") ? "Short" : m == "AirPods" || m == "AirPods 2" ? "Classic" : "Pro";
     G<Image>("PodL").Source = G<Image>("PodR").Source = (ImageSource)w.FindResource(look); G<TextBlock>("LetterL").Visibility = look == "Max" ? Visibility.Collapsed : Visibility.Visible;
-    G<TextBlock>("TxtState").Text = (e == null || e.Model == "" || e.Model == name ? "" : e.Model + " · ") + L.T(s.Connected ? "connected" : e == null ? "unpaired" : "disconnected");
+    G<TextBlock>("TxtState").Text = (e == null || e.Model == "" || e.Model == name ? "" : e.Model + " · ") + L.T(s.Connected ? "connected" : e == null ? "unpaired" : lastBatt != null && lastBatt.LC && lastBatt.RC ? "charging" : "disconnected");
   }
   // A ring around the level, as in Apple's battery widget: green, or red when low.
+  int caseLast = -1; // the case speaks only when it is open or charging the AirPods: until then, its last known level
   void Cell(string k, int v, bool charging) {
     G<Grid>(k + "Ring").Visibility = v < 0 ? Visibility.Hidden : Visibility.Visible; if (v < 0) return;
     G<TextBlock>(k + "T").Text = v + "%"; var arc = G<System.Windows.Shapes.Path>(k + "Arc"); arc.Stroke = v <= 20 && !charging ? RingRed : RingGreen; arc.Data = Arc(v / 100.0, 21, 19.25);
@@ -340,7 +345,7 @@ class App {
     return new PathGeometry(new[] { new PathFigure(new Point(centre, centre - radius), new[] { new ArcSegment(end, new Size(radius, radius), 0, share > 0.5, SweepDirection.Clockwise, true) }, false) });
   }
   DateTime battAt;
-  static bool Same(Batt a, Batt b) { return a.L == b.L && a.R == b.R && a.C == b.C && a.LC == b.LC && a.RC == b.RC && a.CC == b.CC; }
+  static bool Same(Batt a, Batt b) { return a.L == b.L && a.R == b.R && a.C == b.C && a.LC == b.LC && a.RC == b.RC && a.CC == b.CC && a.Lid == b.Lid; }
   void RenderBatt(Batt b) {
     if (b != null) { lastBatt = b; battAt = DateTime.Now; } else if ((DateTime.Now - battAt).TotalMinutes > 10) lastBatt = null; // an old level would be misleading
     ShowBatt();
@@ -348,8 +353,8 @@ class App {
   }
   void ShowBatt() {
     var b = lastBatt ?? new Batt(); bool max = snap.Music != null && snap.Music.Title == "AirPods Max"; // one battery, no case
-    G<StackPanel>("CellR").Visibility = max ? Visibility.Collapsed : Visibility.Visible; G<StackPanel>("CellC").Visibility = max || b.C < 0 || !snap.Connected ? Visibility.Collapsed : Visibility.Visible;
-    Cell("L", max ? Math.Max(b.L, b.R) : b.L, max ? b.LC || b.RC : b.LC); Cell("R", b.R, b.RC); Cell("C", b.C, b.CC);
+    G<StackPanel>("CellR").Visibility = max ? Visibility.Collapsed : Visibility.Visible; G<StackPanel>("CellC").Visibility = max ? Visibility.Collapsed : Visibility.Visible;
+    Cell("L", max ? Math.Max(b.L, b.R) : b.L, max ? b.LC || b.RC : b.LC); Cell("R", b.R, b.RC); if (b.C >= 0) caseLast = b.C; Cell("C", caseLast, b.CC);
     if (tray != null && b.L >= 0 && b.R >= 0) tray.Text = "AirPods  " + b.L + "%  " + b.R + "%";
     ShowEar();
   }

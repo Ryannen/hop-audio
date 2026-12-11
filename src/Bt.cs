@@ -8,7 +8,7 @@ using Windows.Devices.Enumeration;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
-class Batt { public int L = -1, R = -1, C = -1, Use = -1; public bool LC, RC, CC; }
+class Batt { public int L = -1, R = -1, C = -1, Use = -1; public bool LC, RC, CC; public int Lid = -1; } // Lid: 1 open, 0 closed
 
 static class Bt {
   static T W<T>(Windows.Foundation.IAsyncOperation<T> op) { while (op.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(50); return op.GetResults(); }
@@ -75,7 +75,7 @@ static class Bt {
     bool flip = (b[5] & 0x20) == 0; int hi = b[6] >> 4, lo = b[6] & 15, ch = b[7] >> 4;
     return new Batt {
       L = Pct(flip ? hi : lo), R = Pct(flip ? lo : hi), C = Pct(b[7] & 15), Use = b[10],
-      LC = (ch & (flip ? 2 : 1)) != 0, RC = (ch & (flip ? 1 : 2)) != 0, CC = (ch & 4) != 0
+      LC = (ch & (flip ? 2 : 1)) != 0, RC = (ch & (flip ? 1 : 2)) != 0, CC = (ch & 4) != 0, Lid = (b[7] & 15) > 10 ? -1 : (b[8] & 8) == 0 ? 1 : 0
     };
   }
 
