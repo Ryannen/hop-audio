@@ -7,7 +7,7 @@
 - Pairing is automatic: Hop looks for your AirPods and pairs them as soon as it sees them.
 - The battery shows up at once when the AirPods connect.
 - Test Headphones: right, left, then all around you.
-- A shorter menu.
+- A shorter menu. Hop now follows the language of Windows.
 - The case is in the window too: the AirPods gather around it, slip inside when they charge, and you can see all three batteries.
 - On models with noise cancellation, a small ANC label shows how to switch it.
 

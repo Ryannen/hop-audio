@@ -22,7 +22,7 @@ Pair your AirPods once. From then on, Hop wants just one thing: to have them con
 
 It works with whatever you use: calls, lessons, browsers, music, videos, games. There's nothing to set up in each app.
 
-Available in English, Italian, French, Spanish, Chinese and Japanese.
+Available in English, Italian, French, Spanish, Chinese and Japanese. It follows the language of Windows, or English if yours isn't there yet.
 
 ## Install
 

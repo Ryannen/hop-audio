@@ -44,7 +44,7 @@ class App {
   T G<T>(string n) where T : class { return (T)w.FindName(n); }
 
   [STAThread] static int Main(string[] a) {
-    using (var k = Registry.CurrentUser.CreateSubKey(CfgKey)) L.Set((string)k.GetValue("Lang", "en"));
+    L.Set(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName); // the language of Windows, or English
     if (a.Length == 2 && a[0] == "--dump") { Dump(a[1]); return 0; }
     if (a.Length == 2 && a[0] == "--driver") { DriverCheck(a[1]); return 0; }
     if (a.Length == 2 && a[0] == "--guard") { Route.Guard(int.Parse(a[1])); return 0; }
@@ -91,7 +91,7 @@ class App {
       int on = 1, black = 0x0D0B0B; var h = new WindowInteropHelper(w).Handle; DwmSetWindowAttribute(h, 20, ref on, 4); DwmSetWindowAttribute(h, 35, ref black, 4);
     };
     using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico")) w.Icon = BitmapFrame.Create(st, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-    Collect(w); Languages(); w.Language = XmlLanguage.GetLanguage(L.Code);
+    Collect(w); w.Language = XmlLanguage.GetLanguage(L.Code);
     G<Image>("CoinBtc").Source = Donate.Coin(false); G<Image>("CoinLn").Source = Donate.Coin(true);
     G<TextBox>("TxtBtc").Text = Donate.Bitcoin; G<TextBox>("TxtLn").Text = Donate.Lightning;
     foreach (var n in new[] { "Support", "Donate", "Pair", "Driver" }) { string k = n; G<Button>("Btn" + k + "Close").Click += (s, e) => G<Border>(k + "Panel").Visibility = Visibility.Collapsed; }
@@ -134,7 +134,7 @@ class App {
     if (snap.Connected) add(L.T("disconnect"), () => Connect(false));
     if (snap.Connected) add(L.T(playing ? "stop" : "test"), TestSound);
     add(L.T("pair"), () => Panel("Pair")); add(null, null);
-    add(L.NameOf(L.Code), () => G<Popup>("LangPop").IsOpen = true); add(L.T("support"), () => Panel("Support")); add(L.T("donate"), () => Panel("Donate"));
+    add(L.T("support"), () => Panel("Support")); add(L.T("donate"), () => Panel("Donate"));
     foreach (var i in items) {
       if (i.Key == null) { list.Children.Add(new Border { Height = 1, Background = B("#34343A"), Margin = new Thickness(8, 4, 8, 4) }); continue; }
       var act = i.Value; var b = MenuItem(i.Key); b.Click += (s, e) => { pop.IsOpen = false; Ui(act); }; list.Children.Add(b);
@@ -155,13 +155,6 @@ class App {
       for (int i = 0; i < 20 && !Audio.Read().Connected; i++) { Audio.Bluetooth(true); Thread.Sleep(500); } // and connects them
       Ui(() => { pollKick.Set(); battKick.Set(); var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) }; t.Tick += (s, e) => { t.Stop(); page.Visibility = Visibility.Collapsed; }; t.Start(); });
     }));
-  }
-  void Languages() {
-    foreach (var c in L.Codes) {
-      string code = c; var b = MenuItem(L.NameOf(c));
-      b.Click += (s, e) => { G<Popup>("LangPop").IsOpen = false; SetLang(code); using (var k = Registry.CurrentUser.CreateSubKey(CfgKey)) k.SetValue("Lang", code); };
-      G<StackPanel>("LangList").Children.Add(b);
-    }
   }
   void SetLang(string code) {
     L.Set(code); w.Language = XmlLanguage.GetLanguage(code);

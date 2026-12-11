@@ -119,9 +119,6 @@
       <Popup x:Name="MorePop" PlacementTarget="{Binding ElementName=BtnMore}" Placement="Left" HorizontalOffset="40" VerticalOffset="34" StaysOpen="False" AllowsTransparency="True">
         <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="MoreList" MinWidth="180"/></Border>
       </Popup>
-      <Popup x:Name="LangPop" PlacementTarget="{Binding ElementName=BtnMore}" Placement="Left" HorizontalOffset="40" VerticalOffset="34" StaysOpen="False" AllowsTransparency="True">
-        <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="LangList" MinWidth="180"/></Border>
-      </Popup>
 
       <StackPanel x:Name="Buds" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
           <StackPanel x:Name="CellL" Width="92" ToolTip="@left" Background="Transparent"><StackPanel.RenderTransform><TranslateTransform x:Name="CellLMove"/></StackPanel.RenderTransform>

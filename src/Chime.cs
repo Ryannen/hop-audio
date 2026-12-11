@@ -52,7 +52,7 @@ static class Chime {
     double top = 0; for (int i = 0; i < near.Length; i++) top = Math.Max(top, Math.Max(Math.Abs(near[i]), Math.Abs(far[i])));
     var m = new MemoryStream(); var b = new BinaryWriter(m); int bytes = (near.Length + (int)(Lead * Rate)) * 4;
     b.Write(new[] { 'R', 'I', 'F', 'F' }); b.Write(36 + bytes); b.Write("WAVEfmt ".ToCharArray()); b.Write(16); b.Write((short)1); b.Write((short)2); b.Write(Rate); b.Write(Rate * 4); b.Write((short)4); b.Write((short)16); b.Write("data".ToCharArray()); b.Write(bytes); m.SetLength(44 + (int)(Lead * Rate) * 4); m.Position = m.Length;
-    for (int i = 0; i < near.Length; i++) { double fade = Math.Min(1, (near.Length - i) / (0.6 * Rate)), k = fade * 0.75 * 32767; b.Write((short)(Math.Tanh(1.8 * near[i] / top) / Math.Tanh(1.8) * k)); b.Write((short)(Math.Tanh(1.8 * far[i] / top) / Math.Tanh(1.8) * k)); // fuller, without clipping }
+    for (int i = 0; i < near.Length; i++) { double fade = Math.Min(1, (near.Length - i) / (0.6 * Rate)), k = fade * 0.75 * 32767; b.Write((short)(Math.Tanh(1.8 * near[i] / top) / Math.Tanh(1.8) * k)); b.Write((short)(Math.Tanh(1.8 * far[i] / top) / Math.Tanh(1.8) * k)); }
     near = far = null; m.Position = 0; return m;
   }
 }
