@@ -12,14 +12,15 @@ interface IClient {
   [PreserveSig] int Start(); [PreserveSig] int Stop();
 }
 
-// In Calls, keeps the AirPods microphone open so Bluetooth is already in call mode when a call starts: no wait, no gap.
+// When you choose Calls, opens the AirPods microphone for a moment so Bluetooth is already in call mode if a call starts now.
+// Then it lets go: sound goes back to high quality until an app really uses the microphone.
 // The audio is never read, recorded or sent.
 static class MicLink {
-  static volatile bool want, live; static Thread thread;
+  static volatile bool want, live; static Thread thread; static DateTime until;
   public static bool Live { get { return live; } }
   public static bool Waiting { get { return want && !live; } }
   public static void Set(bool on) {
-    want = on; if (!on || thread != null && thread.IsAlive) return;
+    until = DateTime.Now.AddSeconds(20); want = on; if (!on || thread != null && thread.IsAlive) return;
     thread = new Thread(Run) { IsBackground = true }; thread.SetApartmentState(ApartmentState.MTA); thread.Start();
   }
   static void Run() {
@@ -28,8 +29,9 @@ static class MicLink {
       try {
         var s = Audio.Read(); if (!s.Connected) { want = false; return; }
         c = s.MicOn ? Open(s.Mic.Id) : null; int n;
-        if (c != null) { live = true; while (want && c.GetCurrentPadding(out n) == 0) Thread.Sleep(150); }
+        if (c != null) { live = true; while (want && DateTime.Now < until && c.GetCurrentPadding(out n) == 0) Thread.Sleep(150); }
       } catch { } finally { live = false; if (c != null) { c.Stop(); Marshal.FinalReleaseComObject(c); } }
+      if (DateTime.Now >= until) want = false;
       if (want) Thread.Sleep(400);
     }
   }

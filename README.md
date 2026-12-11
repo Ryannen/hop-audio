@@ -32,7 +32,7 @@ To switch with the iPhone, turn on **Automatic Switching** (this also starts Hop
 ## Good to know
 
 - So far it's only been tested with AirPods Pro 2 (USB-C).
-- In Calls the sound gets worse. It's a Bluetooth limit on Windows, I can't fix it.
+- While an app uses the AirPods microphone, the sound gets worse: 16 kHz mono instead of 48 kHz stereo. It's a Bluetooth limit on Windows, I can't fix it. Hop goes back to full quality as soon as the microphone is free.
 - Calls is also louder than Music. Adjust the volume once during a call and Hop remembers it. I'm still looking for a better way.
 - If your browser ignores the mode, set its microphone to **Default**. Browsers remember the one you picked by hand.
 - To keep sound where you want it, Hop can temporarily hide the other outputs in Windows. They come back when you change output, disconnect the AirPods or quit.
@@ -45,7 +45,7 @@ Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template
 
 ## Privacy
 
-Hop doesn't use the Internet and doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. In Calls it keeps the AirPods microphone open so calls start without a gap, which is why Windows shows the microphone icon, but it never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
+Hop doesn't use the Internet and doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. When you choose Calls it opens the AirPods microphone for a few seconds, so a call can start without a gap. That's why Windows may show the microphone icon, but Hop never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
 
 ## Uninstall
 
