@@ -44,9 +44,15 @@ To switch with the iPhone, turn on **Automatic Switching** (this also starts Hop
 
 Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template=problem.yml), so I can keep improving it. Some problems will probably only come up once more people use it. From the app, **Support → Report a Problem…** fills in the technical details for you.
 
+## What Hop changes in Windows
+
+- **Default output and microphone**, according to what you choose.
+- **Visibility of audio devices:** it can hide outputs and, in Music, the AirPods microphone. Quitting Hop brings them back.
+- **Start with Windows**, only while Automatic Switching is on.
+
 ## Privacy
 
-Hop doesn't use the Internet and doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. When you choose Calls it opens the AirPods microphone for a few seconds, so a call can start without a gap. That's why Windows may show the microphone icon, but Hop never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
+This program will not transfer any information to other networked systems unless specifically requested by the user. The only case is **Report a Problem…**, which opens GitHub in your browser with the technical details already filled in: you see them before sending. Hop doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. When you choose Calls it opens the AirPods microphone for a few seconds, so a call can start without a gap. That's why Windows may show the microphone icon, but Hop never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
 
 ## Uninstall
 
@@ -67,6 +73,14 @@ It uses the C# compiler that comes with Windows.
 - **Try it with your AirPods.** I only have one model, so [tell me how it goes](https://github.com/ryannen/hop-audio/issues) with yours.
 - **Add or fix a language.** Copy `src/lang/en.txt`, translate it and build: it shows up in the app by itself.
 - **Fix something.** Pull requests are welcome, under the same GPLv3 license.
+
+## Code signing policy
+
+Releases aren't signed yet. Hop is going to apply for free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers, reviewers and approvers: [ryannen](https://github.com/ryannen)
+- Every release is built by GitHub Actions from this repository.
+- Privacy policy: see [Privacy](#privacy).
 
 ## License
 
