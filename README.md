@@ -31,7 +31,7 @@ To switch with the iPhone, turn on **Automatic Switching** (this also starts Hop
 
 ## Good to know
 
-- So far it's only been tested with AirPods Pro 2 (USB-C).
+- So far it's only been tested with AirPods Pro 2 (USB-C). It should work with other AirPods too, but I can't test them myself: if you have a different model, let me know how it goes.
 - While an app uses the AirPods microphone, the sound gets worse: 16 kHz mono instead of 48 kHz stereo. It's a Bluetooth limit on Windows, I can't fix it. Hop goes back to full quality as soon as the microphone is free.
 - Calls is also louder than Music. Adjust the volume once during a call and Hop remembers it. I'm still looking for a better way.
 - If your browser ignores the mode, set its microphone to **Default**. Browsers remember the one you picked by hand.

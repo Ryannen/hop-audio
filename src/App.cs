@@ -27,7 +27,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Hop")]
 [assembly: AssemblyCompany("ryannen")]
 [assembly: AssemblyCopyright("Copyright 2026 ryannen")]
-[assembly: AssemblyVersion("0.1.0")]
+[assembly: AssemblyVersion("0.1.1")]
 
 class App {
   const string RepoUrl = "https://github.com/ryannen/hop-audio", ReportUrl = RepoUrl + "/issues/new?template=problem.yml";
@@ -79,7 +79,10 @@ class App {
   void Build() {
     using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui.xaml")) w = (Window)XamlReader.Load(st);
     if (shot != null) { w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.Top = 0; w.ShowActivated = false; w.ShowInTaskbar = false; }
-    w.SourceInitialized += (s, e) => { int on = 1; DwmSetWindowAttribute(new WindowInteropHelper(w).Handle, 20, ref on, 4); };
+    w.SourceInitialized += (s, e) => { // dark title bar, same black as the window
+      int on = 1, black = 0x0D0B0B; var h = new WindowInteropHelper(w).Handle; DwmSetWindowAttribute(h, 20, ref on, 4); DwmSetWindowAttribute(h, 35, ref black, 4);
+    };
+    using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png")) G<Image>("Logo").Source = BitmapFrame.Create(st, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
     Collect(w); Languages(); w.Language = XmlLanguage.GetLanguage(L.Code);
     G<Image>("CoinSmall").Source = G<Image>("CoinBtc").Source = Donate.Coin(false); G<Image>("CoinLn").Source = Donate.Coin(true);
     G<TextBox>("TxtBtc").Text = Donate.Bitcoin; G<TextBox>("TxtLn").Text = Donate.Lightning;
