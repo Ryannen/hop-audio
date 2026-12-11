@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2026-12-11)
 
-First release.
+First release, still a preview: expect some rough edges.
 
 - Keeps PC sound on the AirPods, even from apps that remember another output.
 - Music and Calls modes.
