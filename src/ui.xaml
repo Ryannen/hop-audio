@@ -95,7 +95,8 @@
           <StackPanel x:Name="CellL" Width="92" ToolTip="@left" Background="Transparent">
             <Viewbox Height="66"><Canvas x:Name="BudL" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudLMove"/></Canvas.RenderTransform>
               <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="1,0,0,1,-14.5,-8.5"/></Path.RenderTransform></Path>
-              <TextBlock Canvas.Top="3.6" Width="22" TextAlignment="Center" FontSize="7.5" FontWeight="SemiBold" Foreground="#8E929B" Text="L"/>
+              <Path Fill="#141518"><Path.Data><RectangleGeometry Rect="23.2,13.3,3,7.4" RadiusX="1.5" RadiusY="1.5"><RectangleGeometry.Transform><RotateTransform Angle="18" CenterX="24.7" CenterY="17"/></RectangleGeometry.Transform></RectangleGeometry></Path.Data><Path.RenderTransform><MatrixTransform Matrix="1,0,0,1,-14.5,-8.5"/></Path.RenderTransform></Path>
+              <TextBlock Canvas.Top="35" Canvas.Left="-1.7" Width="11" TextAlignment="Center" FontSize="5.6" FontWeight="Bold" Foreground="#8E929B" Text="L"/>
             </Canvas></Viewbox>
             <Grid x:Name="LRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="LArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -106,7 +107,8 @@
           <StackPanel x:Name="CellR" Width="92" ToolTip="@right" Background="Transparent">
             <Viewbox Height="66"><Canvas x:Name="BudR" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudRMove"/></Canvas.RenderTransform>
               <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="-1,0,0,1,36.5,-8.5"/></Path.RenderTransform></Path>
-              <TextBlock Canvas.Top="3.6" Width="22" TextAlignment="Center" FontSize="7.5" FontWeight="SemiBold" Foreground="#8E929B" Text="R"/>
+              <Path Fill="#141518"><Path.Data><RectangleGeometry Rect="23.2,13.3,3,7.4" RadiusX="1.5" RadiusY="1.5"><RectangleGeometry.Transform><RotateTransform Angle="18" CenterX="24.7" CenterY="17"/></RectangleGeometry.Transform></RectangleGeometry></Path.Data><Path.RenderTransform><MatrixTransform Matrix="-1,0,0,1,36.5,-8.5"/></Path.RenderTransform></Path>
+              <TextBlock Canvas.Top="35" Canvas.Left="12.6" Width="11" TextAlignment="Center" FontSize="5.6" FontWeight="Bold" Foreground="#8E929B" Text="R"/>
             </Canvas></Viewbox>
             <Grid x:Name="RRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
               <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="RArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-11)
 
 - Take an AirPod out and the sound moves to the PC; put it back and it returns to your AirPods. It works with any app.
 - A simpler window, built around your AirPods: it shows which ones are in your ears and their battery. Everything you rarely need is behind ⋯. Black, white and grey, like the new icon.
