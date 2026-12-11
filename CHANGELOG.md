@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Take an AirPod out and the sound moves to the PC; put it back and it returns to your AirPods. It works with any app.
+- A simpler window, built around your AirPods: it shows which ones are in your ears and their battery. Everything you rarely need is behind ⋯. Black, white and grey, like the new icon.
+- Connect appears only when there's something to connect.
+- Automatic Switching is always on, and Hop starts with Windows. It's much quicker too: touch the PC, open the lid or wake it, and your AirPods connect at once.
+- No more Music and Calls: choose the AirPods microphone in the app you call with, and Hop does the rest. A small microphone shows when the sound is call quality.
+- If calls sound muffled on your PC, Hop notices and helps you update Bluetooth.
+- The icon near the clock fades while the sound is on the PC because you took an AirPod out.
+- Closing the window always keeps Hop running near the clock.
+
 ## 0.1.2 (2026-12-11)
 
 - Music now always wins: apps still using the AirPods microphone are cut off, and it stays hidden from Windows until you choose Calls.

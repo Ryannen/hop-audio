@@ -22,7 +22,7 @@ interface IDev {
   [PreserveSig] int GetState(out int s);
 }
 [StructLayout(LayoutKind.Sequential)] struct PKey { public Guid F; public int P; public PKey(string g, int p) { F = new Guid(g); P = p; } }
-[StructLayout(LayoutKind.Explicit, Size = 24)] struct PVar { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
+[StructLayout(LayoutKind.Explicit, Size = 24)] struct PVar { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; [FieldOffset(16)] public IntPtr blob; }
 [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IStore { [PreserveSig] int GetCount(out int n); [PreserveSig] int GetAt(int i, out PKey k); [PreserveSig] int GetValue(ref PKey k, out PVar v); }
 [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -31,7 +31,7 @@ interface IMgr { void A(); void B(); [PreserveSig] int GetSessionEnumerator(out 
 interface ISesEnum { [PreserveSig] int GetCount(out int n); [PreserveSig] int GetSession(int i, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
 [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface ICtl2 {
-  [PreserveSig] int GetState(out int s); void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); void i(); void j();
+  [PreserveSig] int GetState(out int s); void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id); void j();
   [PreserveSig] int GetProcessId(out uint p);
 }
 // Undocumented interface used by the Windows sound panel itself.
@@ -59,6 +59,9 @@ interface IKs { [PreserveSig] int KsProperty(ref KsProp p, int len, IntPtr data,
 [ComImport, Guid("C02216F6-8C67-4B5D-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMeter { [PreserveSig] int GetPeakValue(out float v); }
 
+[ComImport, Guid("1C158861-B533-4B30-B1CF-E853E51C59B8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IChan { [PreserveSig] int GetChannelCount(out int n); [PreserveSig] int SetChannel(int i, float v, ref Guid ctx); [PreserveSig] int GetChannel(int i, out float v); }
+
 class Ep {
   public string Id, Name = "", Iface = ""; public int Flow, State; // State: 1 active, 2 disabled, 4 not present, 8 unplugged
   public Guid Cont; public string Model = ""; // the physical device, and its name if it is a known pair of AirPods
@@ -70,11 +73,11 @@ class Ep {
     if (Bus == "INTELAUDIO" || Bus == "HDAUDIO") return Form == 1 ? L.T("speakers") : Head ? L.T("wired") : Desc;
     return Iface != "" ? Iface : Desc;
   } }
-  public string Icon { get { return Head ? "🎧" : Form == 9 ? "📺" : Form == 1 && (Bus == "INTELAUDIO" || Bus == "HDAUDIO") ? "💻" : "🔊"; } }
+  public string Icon { get { return Head ? "\uE7F6" : Form == 1 && (Bus == "INTELAUDIO" || Bus == "HDAUDIO") ? "\uE7F8" : "\uE7F5"; } }
   public bool Air { get { return Model != "" || Iface.IndexOf("airpods", StringComparison.OrdinalIgnoreCase) >= 0; } }
 }
 class Snap {
-  public Ep Music, Mic, PcMic, Out; public string OutId = ""; public List<Ep> Outs, Past; public bool Connected, MicOn, MicDefault, OutAir, Mute; public float Vol = -1;
+  public Ep Music, Mic, PcMic, Out; public string OutId = ""; public List<Ep> Outs, Past; public bool Connected, MicOn, MicDefault, OutAir, Mute; public float Vol = -1; public int CallRate; // Hz in calls: 16000 is the best AirPods can do on Windows, 8000 is poor
   public List<string> MicUsers = new List<string>(), Elsewhere = new List<string>(); // Elsewhere: apps playing on a device that is not the default one
 }
 
@@ -121,6 +124,12 @@ static class Audio {
     foreach (var e in l.Where(x => x.Bus == "BTHENUM").ToList()) { string m = ModelOf(e.Id); if (m != "") foreach (var o in l.Where(x => x.Cont == e.Cont)) o.Model = m; }
     return l;
   }
+  // The sound quality Windows has agreed with a device, in Hz. It can be read without opening or even enabling it.
+  static int Rate(string id) {
+    IStore s; var d = Dev(id); if (d == null || d.OpenPropertyStore(0, out s) != 0) return 0;
+    PKey k = new PKey("f19f064d-082c-4e27-bc73-6882a1bb8e4c", 0); PVar v; if (s.GetValue(ref k, out v) != 0) return 0;
+    int r = v.vt == 65 && v.blob != IntPtr.Zero ? Marshal.ReadInt32(v.blob, 4) : 0; PropVariantClear(ref v); return r;
+  }
   public static string Default(int flow, int role) { IDev d; if (En().GetDefaultAudioEndpoint(flow, role, out d) != 0) return ""; string id; d.GetId(out id); return id; }
   static Ep Best(IEnumerable<Ep> l) { return l.OrderBy(e => e.State == 1 ? 0 : e.State == 2 ? 1 : e.State == 8 ? 2 : 3).FirstOrDefault(); }
 
@@ -134,7 +143,7 @@ static class Audio {
     s.Past = outs.Where(e => !e.Air && (e.State == 4 || e.State == 8) && !s.Outs.Any(o => o.Title == e.Title)).OrderByDescending(e => Route.LastUsed(e.Id)).GroupBy(e => e.Title).Select(g => g.First()).Take(4).ToList();
     s.PcMic = eps.Where(e => !e.Air && e.Flow == 1 && e.State == 1).OrderBy(e => e.Form == 4 ? 0 : 1).ThenBy(e => e.Bus == "INTELAUDIO" || e.Bus == "HDAUDIO" ? 0 : 1).FirstOrDefault();
     s.Connected = s.Music != null && s.Music.State == 1;
-    s.MicOn = s.Mic != null && s.Mic.State == 1;
+    s.MicOn = s.Mic != null && s.Mic.State == 1; if (s.Mic != null) s.CallRate = Rate(s.Mic.Id);
     s.MicDefault = s.MicOn && (Default(1, 2) == s.Mic.Id || Default(1, 0) == s.Mic.Id);
     string outId = s.OutId = Default(0, 1); s.Out = eps.FirstOrDefault(e => e.Id == outId); s.OutAir = s.Music != null && outId == s.Music.Id;
     var v = Act<IVol>(Dev(outId)); if (v != null) { int m; v.GetScalar(out s.Vol); v.GetMute(out m); s.Mute = m != 0; }
@@ -155,6 +164,12 @@ static class Audio {
     }
     return l;
   }
+  // Every app that has opened this device, playing or not.
+  public static List<object> Sessions(string id) {
+    var l = new List<object>(); var mg = Act<IMgr>(Dev(id)); ISesEnum se; if (mg == null || mg.GetSessionEnumerator(out se) != 0) return l;
+    int n; se.GetCount(out n); for (int i = 0; i < n; i++) { object o; if (se.GetSession(i, out o) == 0) l.Add(o); }
+    return l;
+  }
   static string Nice(int pid) {
     string n; try { n = Process.GetProcessById(pid).ProcessName; } catch { return L.T("app"); }
     switch (n) {
@@ -173,31 +188,9 @@ static class Audio {
   // True while any app records from any microphone: a call or an online lesson.
   public static bool Recording() { return Endpoints().Any(e => e.Flow == 1 && e.State == 1 && Users(e.Id).Count > 0); }
 
-  // Takes the microphone in exclusive mode, which disconnects every other app from it, then lets go.
-  public static bool Cut(string id) {
-    foreach (int rate in new[] { 16000, 8000 }) { // the two Bluetooth call formats
-      var c = Client(id); if (c == null) return false;
-      IntPtr f = Marshal.AllocCoTaskMem(18); // 16-bit mono
-      Marshal.WriteInt16(f, 0, 1); Marshal.WriteInt16(f, 2, 1); Marshal.WriteInt32(f, 4, rate); Marshal.WriteInt32(f, 8, rate * 2); Marshal.WriteInt16(f, 12, 2); Marshal.WriteInt16(f, 14, 16); Marshal.WriteInt16(f, 16, 0);
-      try { if (c.Initialize(1, 0, 100000, 100000, f, IntPtr.Zero) == 0) { c.Start(); c.Stop(); return true; } } finally { Marshal.FreeCoTaskMem(f); Marshal.FinalReleaseComObject(c); }
-    }
-    return false;
-  }
   public static IClient Client(string id) { return Act<IClient>(Dev(id)); }
   public static float Level(string id) { var v = Act<IVol>(Dev(id)); float x = -1; if (v != null) v.GetScalar(out x); return x; }
   public static void SetLevel(string id, float x) { var v = Act<IVol>(Dev(id)); Guid g = Guid.Empty; if (v != null) v.SetScalar(x, ref g); }
-  // Call: speak through the AirPods. Music: speak through the PC, so the sound stays in high quality.
-  // In Music the AirPods microphone does not exist for Windows: whatever app was using it, the sound is music.
-  public static string SetMode(Snap s, bool call) {
-    Route.CallMode = call;
-    if (call) {
-      if (!Read().MicOn) { Route.Shield(); Visible(s.Mic.Id, true); Route.HiddenMic = ""; for (int i = 0; i < 10 && !Read().MicOn; i++) System.Threading.Thread.Sleep(300); }
-      return SetDefault(s.Mic.Id) ? null : L.T("errAirMic");
-    }
-    bool ok = s.PcMic != null && SetDefault(s.PcMic.Id);
-    if (s.MicOn) Route.DropMic(s.Mic.Id);
-    return ok ? null : L.T("errPcMic");
-  }
   public static bool SetDefault(string id) { var p = Pol(); return (p.SetDefaultEndpoint(id, 0) | p.SetDefaultEndpoint(id, 1) | p.SetDefaultEndpoint(id, 2)) == 0; }
   public static int Visible(string id, bool on) { return Pol().SetEndpointVisibility(id, on ? 1 : 0); }
   public static void SetVol(float v) { var d = Act<IVol>(Dev(Default(0, 1))); Guid g = Guid.Empty; if (d != null) d.SetScalar(Math.Max(0, Math.Min(1, v)), ref g); }

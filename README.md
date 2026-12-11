@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Hop icon"></p>
 <h1 align="center">Hop</h1>
 <p align="center">Connect AirPods to a Windows PC. For real.</p>
-<p align="center"><img src="docs/screenshot.png" width="860" alt="The Hop window: battery, mode, output and automatic switching"></p>
+<p align="center"><img src="docs/screenshot.png" width="400" alt="The Hop window: your AirPods, their battery and the sound output"></p>
 
 Hop is an app I made to (actually) connect AirPods to a Windows PC.
 
@@ -9,13 +9,18 @@ I had already tried other apps, but I always had problems and they never worked 
 
 I tried to recreate an experience that's as smooth as possible, both when switching between input/output devices on Windows and between Apple devices. Of course it's hard to get the same immediacy, and there may still be some friction.
 
-## What it does
+## An app with an obsession
 
-- **Keeps your sound on your AirPods.** When they connect, what the PC plays goes there, even from apps that insist on the speakers.
-- **Music or Calls.** Music gives you the best sound and uses the PC microphone. Calls uses the AirPods microphone.
-- **Shows the battery** of both AirPods and the case.
-- **Switches between PC and iPhone** on its own. This is the part that still needs the most testing.
-- **Lists your real outputs**, wired headphones included, and remembers the ones you've used.
+Pair your AirPods once. From then on, Hop wants just one thing: to have them connected and working.
+
+- **Obsessed with staying connected.** Type, move the mouse, wake the PC or open the lid, and Hop goes and gets your AirPods, even if your iPhone is playing music. It only lets go when you click **Disconnect** or lock the PC, and it leaves phone calls alone.
+- **Obsessed with your ears.** Left, right or both: Hop shows which AirPods you're wearing. Take one out and the sound moves to the PC. Put it back and it returns.
+- **Obsessed with speed.** Choose the AirPods microphone in the app you call with and you're in call mode. Hang up and full quality is back in a few seconds. A small microphone shows when you're in a call.
+- **Obsessed with simplicity.** No button unless you need it. Your AirPods, their battery, where the sound goes. That's it.
+- **Obsessed with your PC, whatever it is.** It checks how well your Bluetooth handles calls. If it can do better, it helps you update it. If it can't, it tells you.
+- **Obsessed with never leaving you without sound.** When in doubt, the sound stays on. If Hop closes or crashes, it puts everything back as it was.
+
+It works with whatever you use: calls, lessons, browsers, music, videos, games. There's nothing to set up in each app.
 
 Available in English, Italian, French, Spanish, Chinese and Japanese.
 
@@ -27,38 +32,41 @@ You need Windows 11 (64-bit) and Bluetooth. Nothing else to install, no administ
 2. Open it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. It happens because the app isn't signed.
 3. If your AirPods aren't paired with the PC yet, click **Pair…**
 
-To switch with the iPhone, turn on **Automatic Switching** (this also starts Hop with Windows). Then on the iPhone open **Settings**, tap your AirPods and set **Connect to This iPhone** to **Automatically**.
+Hop starts with Windows, so your AirPods follow you without opening anything. To let the iPhone take them back too, on the iPhone open **Settings**, tap your AirPods and set **Connect to This iPhone** to **Automatically**.
 
 ## Good to know
 
-- So far it's only been tested with AirPods Pro 2 (USB-C). It should work with other AirPods too, but I can't test them myself: if you have a different model, let me know how it goes.
+- So far it's only been tested on my PC, with AirPods Pro 2 (USB-C). It should work with other PCs and other AirPods too, but I can't test them myself: if yours are different, let me know how it goes.
 - While an app uses the AirPods microphone, the sound gets worse: 16 kHz mono instead of 48 kHz stereo. It's a Bluetooth limit on Windows, I can't fix it. Hop goes back to full quality as soon as the microphone is free.
-- In Music, the AirPods microphone is hidden from Windows, so no app can take it. If a website was using it, reload the page or choose Calls. It comes back when you quit Hop.
-- Calls is also louder than Music. Adjust the volume once during a call and Hop remembers it. I'm still looking for a better way.
-- If your browser ignores the mode, set its microphone to **Default**. Browsers remember the one you picked by hand.
+- For the best sound during a call too, choose the PC microphone in that app.
+- Some apps keep the microphone busy even when you mute yourself. The sound goes back to full quality when the call ends.
+- Hop checks the quality of calls on its own: if your PC can do better, during a call it shows **Update Bluetooth…**, which opens the driver updates Windows has for your PC.
+- Calls are also louder than music. Adjust the volume once during a call and Hop remembers it. I'm still looking for a better way.
+- If a website keeps using the AirPods microphone, choose another one in its settings. Browsers remember the one you picked by hand.
 - To keep sound where you want it, Hop can temporarily hide the other outputs in Windows. They come back when you change output, disconnect the AirPods or quit.
 - When the AirPods disconnect, music on the PC pauses instead of coming out of the speakers.
+- One of your AirPods tells the PC what both are doing, but is only up to date about itself. Take out just the other one while something is playing and Hop can take a minute or two to notice. Play or pause, and it notices at once.
 - Battery goes in steps of 10%.
 
 ## Found a bug?
 
-Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template=problem.yml), so I can keep improving it. Some problems will probably only come up once more people use it. From the app, **Support → Report a Problem…** fills in the technical details for you.
+Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template=problem.yml), so I can keep improving it. Some problems will probably only come up once more people use it. From the app, **⋯ → Support → Report a Problem…** fills in the technical details for you.
 
 ## What Hop changes in Windows
 
-- **Default output and microphone**, according to what you choose.
-- **Visibility of audio devices:** it can hide outputs and, in Music, the AirPods microphone. Quitting Hop brings them back.
-- **Start with Windows**, only while Automatic Switching is on.
+- **Default output**, according to what you choose, and **default microphone**: when the AirPods connect, it stays the PC's.
+- **Sound of each app on the AirPods**, turned off while you have one out. Put it back, or quit Hop, and it returns as it was.
+- **Visibility of audio devices:** it can hide outputs. Quitting Hop brings them back.
+- **Start with Windows.** You can turn it off in **Settings → Apps → Startup**.
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user. The only case is **Report a Problem…**, which opens GitHub in your browser with the technical details already filled in: you see them before sending. Hop doesn't record anything. It reads the battery from the Bluetooth signal your AirPods already broadcast. When you choose Calls it opens the AirPods microphone for a few seconds, so a call can start without a gap. That's why Windows may show the microphone icon, but Hop never reads or saves that audio. Settings are kept in the registry, under `HKCU\Software\Hop`.
+This program will not transfer any information to other networked systems unless specifically requested by the user. The only case is **Report a Problem…**, which opens GitHub in your browser with the technical details already filled in: you see them before sending. Hop doesn't record anything. It reads the battery, and whether they're in your ears, from the Bluetooth signal your AirPods already broadcast. It never opens the microphone. Settings are kept in the registry, under `HKCU\Software\Hop`.
 
 ## Uninstall
 
-1. Turn off **Automatic Switching**.
-2. Right-click the icon near the clock and choose **Quit**.
-3. Delete `Hop.exe`. To remove the settings too: `reg delete HKCU\Software\Hop /f`
+1. Right-click the icon near the clock and choose **Quit**.
+2. Delete `Hop.exe`. To remove what's left: `reg delete HKCU\Software\Hop /f` and `reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Hop /f`
 
 ## Build it yourself
 

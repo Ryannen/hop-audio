@@ -8,20 +8,21 @@ using System.Threading;
 using Microsoft.Win32;
 
 // Keeps all PC sound on one output: the Windows default, which becomes the AirPods as soon as they connect.
-// Some apps (Webex) remember their own output and ignore the Windows default. Any output such an app sticks to is
+// Some apps remember their own output and ignore the Windows default. Any output such an app sticks to is
 // hidden until the output changes, so the app has to follow. The AirPods are never hidden. Hidden outputs are saved
 // in the registry and restored on change, on exit, at startup, and by a small guard process if this app is killed.
 static class Route {
   const string Key = @"Software\Hop";
   static readonly object gate = new object(); static readonly List<string> hidden = Load();
   static volatile bool stopped; static bool guard, onAir; static string last; static DateTime hold;
-  static int misses; static bool applyMode, inCall, carried; static float vol = -1, seenVol = -1, callVol = -1; static DateTime volSince, callStart, callEnd, calm;
+  static int misses; static bool inCall, carried; static DateTime joined; static float vol = -1, seenVol = -1, callVol = -1; static DateTime volSince, callStart, callEnd, calm;
 
   static List<string> Load() { using (var k = Registry.CurrentUser.CreateSubKey(Key)) return ((string[])k.GetValue("Hidden", new string[0])).ToList(); }
   static void Save() { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("Hidden", hidden.ToArray(), RegistryValueKind.MultiString); }
   public static bool IsHidden(string id) { lock (gate) return hidden.Contains(id); }
 
   static void StartGuard() { if (guard) return; Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--guard " + Process.GetCurrentProcess().Id) { UseShellExecute = false }); guard = true; }
+  public static void NeedGuard() { lock (gate) if (!stopped) StartGuard(); }
   static void Hide(string id) {
     lock (gate) {
       if (stopped || DateTime.Now < hold || hidden.Contains(id)) return;
@@ -30,24 +31,22 @@ static class Route {
       if (Audio.Visible(id, false) != 0) { hidden.Remove(id); Save(); }
     }
   }
-  public static bool CallMode {
-    get { using (var k = Registry.CurrentUser.CreateSubKey(Key)) return (int)k.GetValue("Call", 0) == 1; }
-    set { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("Call", value ? 1 : 0); }
-  }
   // Pauses hiding for a moment so apps can follow the change on their own.
   public static void Hold(double seconds) { lock (gate) hold = DateTime.Now.AddSeconds(seconds); }
   public static DateTime LastUsed(string id) { using (var k = Registry.CurrentUser.CreateSubKey(Key + @"\Used")) return new DateTime((long)k.GetValue(id, 0L)); }
   static void Used(string id) { using (var k = Registry.CurrentUser.CreateSubKey(Key + @"\Used")) k.SetValue(id, DateTime.Now.Ticks, RegistryValueKind.QWord); }
   public static void Restore() { lock (gate) { if (hidden.Count == 0) return; foreach (var id in hidden.ToArray()) if (Audio.Visible(id, true) == 0) hidden.Remove(id); Save(); } }
-  public static void Stop() { stopped = true; Restore(); ShowMic(); }
-  public static void Guard(int pid) { try { Process.GetProcessById(pid).WaitForExit(); } catch (ArgumentException) { } hidden.Clear(); hidden.AddRange(Load()); Restore(); ShowMic(); }
+  public static void Stop() { stopped = true; Restore(); ShowMic(); Ear.Restore(); }
+  public static void Guard(int pid) { try { Process.GetProcessById(pid).WaitForExit(); } catch (ArgumentException) { } hidden.Clear(); hidden.AddRange(Load()); Restore(); ShowMic(); Ear.Restore(); }
 
   public static void Start() {
-    var now = Audio.Read(); if (!now.Connected) Restore(); else { if (!now.OutAir) Audio.SetDefault(now.Music.Id); if (hidden.Count > 0 || HiddenMic != "") StartGuard(); } // already routed: no gap when the app restarts
+    var now = Audio.Read(); if (!now.Connected) Restore(); else { if (!now.OutAir) Audio.SetDefault(now.Music.Id); if (hidden.Count > 0) StartGuard(); } // already routed: no gap when the app restarts
+    if (HiddenMic != "") { Shield(); ShowMic(); } // hidden by an older version
+    joined = DateTime.Now;
     var t = new Thread(() => { bool was = now.Connected; while (!stopped) { try { Tick(ref was); } catch { } Thread.Sleep(500); } }) { IsBackground = true };
     t.SetApartmentState(ApartmentState.MTA); t.Start();
   }
-  // The AirPods microphone while it is hidden, so it can always be brought back.
+  // The AirPods microphone, if an older version of Hop left it hidden.
   public static string HiddenMic {
     get { using (var k = Registry.CurrentUser.CreateSubKey(Key)) return (string)k.GetValue("HiddenMic", ""); }
     set { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("HiddenMic", value); }
@@ -58,22 +57,17 @@ static class Route {
     lock (gate) { calm = DateTime.Now.AddSeconds(4); hold = DateTime.MinValue; }
     if (Audio.Read().OutAir) foreach (var e in Audio.Endpoints().Where(o => o.Flow == 0 && o.State == 1 && !o.Air)) Hide(e.Id);
   }
-  // Cuts off whoever is recording from the AirPods and hides their microphone until Calls.
-  public static void DropMic(string id) {
-    Shield(); lock (gate) StartGuard();
-    if (Audio.Users(id).Count > 0) Audio.Cut(id);
-    if (Audio.Visible(id, false) == 0) HiddenMic = id;
-  }
   static void Tick(ref bool was) {
     var s = Audio.Read();
     bool gone = !s.Connected && was || s.OutId == "";
     if (gone && (DateTime.Now < calm || ++misses < 3)) return; // a short Bluetooth blink must not throw the sound onto the speakers
     if (!gone) misses = 0;
     if (!s.Connected && was) { was = false; if (onAir) try { Bt.PauseMedia(); } catch { } } // like a Mac: music pauses instead of jumping to the speakers
-    if (s.Connected && !was) { was = applyMode = true; if (CallMode) ShowMic(); if (!s.OutAir) { Audio.SetDefault(s.Music.Id); return; } }
-    if (applyMode && s.Mic != null && s.Mic.State == 2 && !CallMode) applyMode = false; // already hidden
-    if (applyMode && s.MicOn) { applyMode = false; Audio.SetMode(s, CallMode); } // Windows may change the microphone on connect
-    onAir = s.OutAir && s.Connected; KeepVolume(s);
+    if (s.Connected && !was) { was = true; joined = DateTime.Now; if (!s.OutAir) { Audio.SetDefault(s.Music.Id); return; } }
+    // Windows makes the AirPods the default microphone when they connect, and any app that listens would spoil the sound.
+    // Hop gives that back to the PC: the AirPods microphone is used only by the apps where you choose it.
+    if (s.MicDefault && s.PcMic != null && (DateTime.Now - joined).TotalSeconds < 6) Audio.SetDefault(s.PcMic.Id);
+    onAir = s.OutAir && s.Connected; KeepVolume(s); try { Ear.Tick(s); } catch { } // a PC without Bluetooth LE still works
     if (s.OutId != last) {
       bool first = last == null; last = s.OutId;
       if (!first || !s.Connected) { Hold(1.5); Restore(); }
@@ -89,7 +83,7 @@ static class Route {
     set { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("CallVolume", (int)Math.Round(Math.Max(0.1f, Math.Min(1.5f, value)) * 100)); }
   }
   static void KeepVolume(Snap s) {
-    var now = DateTime.Now; bool call = s.OutAir && (s.MicUsers.Count > 0 || MicLink.Live);
+    var now = DateTime.Now; bool call = s.OutAir && s.MicUsers.Count > 0;
     if (call && !inCall) { callStart = now; carried = false; callVol = -1; Audio.SetLevel(s.Mic.Id, 1); }
     if (!call && inCall) callEnd = now;
     inCall = call;

@@ -52,7 +52,7 @@ static class Donate {
   }
   public static BitmapSource Coin(bool lightning) {
     var art = lightning ? LightningArt : BitcoinArt; var px = new byte[16 * 16 * 4];
-    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { var c = Ink(art[y][x]); int i = (y * 16 + x) * 4; px[i] = c.B; px[i + 1] = c.G; px[i + 2] = c.R; px[i + 3] = c.A; }
+    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { var c = Ink(art[y][x]); c.R = c.G = c.B = (byte)(c.R * 0.3 + c.G * 0.59 + c.B * 0.11); int i = (y * 16 + x) * 4; px[i] = c.B; px[i + 1] = c.G; px[i + 2] = c.R; px[i + 3] = c.A; }
     return BitmapSource.Create(16, 16, 96, 96, PixelFormats.Bgra32, null, px, 16 * 4);
   }
 }

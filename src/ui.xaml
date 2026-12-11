@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  Title="Hop" Width="860" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+  Title="Hop" Width="400" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
   Background="#0B0B0D" Foreground="#F2F3F5" FontFamily="Segoe UI, Microsoft YaHei UI, Yu Gothic UI" FontSize="14" UseLayoutRounding="True">
   <Window.Resources>
     <Style x:Key="Card" TargetType="Border">
@@ -21,36 +21,39 @@
       <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#C9CDD6"/><Setter Property="FontSize" Value="13"/><Setter Property="Padding" Value="10,8"/>
       <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#222226"/></Trigger></Style.Triggers>
     </Style>
+    <Style x:Key="Help" TargetType="Button">
+      <Setter Property="Cursor" Value="Help"/><Setter Property="Margin" Value="5,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="ToolTipService.InitialShowDelay" Value="100"/><Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="Transparent" Padding="4"><Grid Width="16" Height="16"><Ellipse x:Name="e" Stroke="#7A808D" StrokeThickness="1"/><TextBlock x:Name="q" Text="?" FontSize="10" Foreground="#A3A8B3" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="e" Property="Stroke" Value="#F2F3F5"/><Setter TargetName="q" Property="Foreground" Value="#F2F3F5"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="#F2F3F5"/><Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
+        <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="8" Padding="11,8"><ContentPresenter/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Address" TargetType="TextBox">
       <Setter Property="IsReadOnly" Value="True"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="#A3A8B3"/><Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="11"/>
     </Style>
-    <Style TargetType="RadioButton">
+    <Style x:Key="Icon" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="17"/><Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Row" TargetType="RadioButton">
       <Setter Property="Foreground" Value="#F2F3F5"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-        <Border x:Name="b" Background="#222226" BorderBrush="#222226" BorderThickness="2" CornerRadius="10" Padding="12,10"><ContentPresenter/></Border>
+        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,10"><DockPanel>
+          <TextBlock x:Name="c" DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="14" Text="&#xE73E;" Foreground="#F2F3F5" Visibility="Hidden"/>
+          <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Margin="0,0,12,0" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+          <ContentPresenter VerticalAlignment="Center"/>
+        </DockPanel></Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#454A57"/></Trigger>
-          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#4C9BFF"/><Setter TargetName="b" Property="Background" Value="#13253D"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#222226"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="c" Property="Visibility" Value="Visible"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
         </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="CheckBox">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-        <Border x:Name="b" Width="42" Height="24" CornerRadius="12" Background="#454A57"><Ellipse x:Name="k" Width="18" Height="18" Fill="#F2F3F5" HorizontalAlignment="Left" Margin="3,0"/></Border>
-        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#4C9BFF"/><Setter TargetName="k" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Tick" TargetType="CheckBox">
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F2F3F5"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-        <StackPanel Orientation="Horizontal" Background="Transparent">
-          <Border x:Name="b" Width="20" Height="20" CornerRadius="5" BorderThickness="1.5" BorderBrush="#7A808D" Background="Transparent"><Path x:Name="p" Data="M4,9 L7.5,12.5 L13.5,5" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Hidden"/></Border>
-          <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
-        </StackPanel>
-        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="p" Property="Visibility" Value="Visible"/><Setter TargetName="b" Property="Background" Value="#4C9BFF"/><Setter TargetName="b" Property="BorderBrush" Value="#4C9BFF"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="ProgressBar">
@@ -59,148 +62,131 @@
         <Grid><Border x:Name="PART_Track" Background="#2A2A2F" CornerRadius="4"/><Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4" HorizontalAlignment="Left"/></Grid>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style x:Key="Fill" TargetType="RepeatButton">
-      <Setter Property="Focusable" Value="False"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
-        <Border Background="Transparent"><Border Height="6" CornerRadius="3" Background="{TemplateBinding Background}"/></Border>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
+    <Style x:Key="Full" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+      <Border Background="Transparent"><Border Margin="0,0,-30,0" CornerRadius="15" Background="#F2F3F5" IsHitTestVisible="False"/></Border>
+    </ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Empty" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
     <Style TargetType="Slider">
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
-        <Grid Height="24"><Track x:Name="PART_Track">
-          <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Fill}" Background="#4C9BFF" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
-          <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Fill}" Background="#2A2A2F" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
-          <Track.Thumb><Thumb Width="18" Height="18"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#F2F3F5"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-        </Track></Grid>
+        <Grid Height="30">
+          <Border CornerRadius="15" Background="#2A2A2F"/>
+          <Track x:Name="PART_Track">
+            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Full}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Empty}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+            <Track.Thumb><Thumb Width="30"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          </Track>
+          <TextBlock Style="{StaticResource Icon}" FontSize="15" Margin="8,0,0,0" HorizontalAlignment="Left" Foreground="#55585F" IsHitTestVisible="False" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+        </Grid>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
   </Window.Resources>
   <Grid x:Name="Root" Background="#0B0B0D">
-    <StackPanel Margin="20">
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <DockPanel><Image x:Name="Logo" DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/><StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="TxtName" Text="AirPods" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-            <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#A3A8B3" Margin="0,1,7,0"/>
-            <TextBlock x:Name="TxtState" Text="@checking" Foreground="#A3A8B3"/>
-          </StackPanel>
-        </StackPanel></DockPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="BtnSupport" Style="{StaticResource Link}" Content="@support"/>
-          <Button x:Name="BtnLang" Style="{StaticResource Link}"/>
-          <Button x:Name="BtnDonate" Style="{StaticResource Link}" Margin="0,0,10,0"><StackPanel Orientation="Horizontal">
-            <Image x:Name="CoinSmall" Width="16" Height="16" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/><TextBlock Text="@donate"/>
-          </StackPanel></Button>
-          <Button x:Name="BtnConn" Content="@connect" IsEnabled="False"/>
-        </StackPanel>
-      </Grid>
-      <Popup x:Name="LangPop" PlacementTarget="{Binding ElementName=BtnLang}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
-        <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="LangList" MinWidth="130"/></Border>
+    <StackPanel Margin="24,10,24,24">
+      <Button x:Name="BtnMore" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,0,-10,0" Padding="10,6" AutomationProperties.Name="@more"><TextBlock Style="{StaticResource Icon}" Text="&#xE712;"/></Button>
+      <Popup x:Name="MorePop" PlacementTarget="{Binding ElementName=BtnMore}" Placement="Left" HorizontalOffset="40" VerticalOffset="34" StaysOpen="False" AllowsTransparency="True">
+        <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="MoreList" MinWidth="180"/></Border>
+      </Popup>
+      <Popup x:Name="LangPop" PlacementTarget="{Binding ElementName=BtnMore}" Placement="Left" HorizontalOffset="40" VerticalOffset="34" StaysOpen="False" AllowsTransparency="True">
+        <Border Background="#222226" BorderBrush="#34343A" BorderThickness="1" CornerRadius="10" Padding="4"><StackPanel x:Name="LangList" MinWidth="180"/></Border>
       </Popup>
 
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel>
-      <Border Style="{StaticResource Card}"><StackPanel>
-        <Grid>
-          <TextBlock Style="{StaticResource H}" Text="@battery"/>
-          <Button x:Name="BtnBatt" Content="@refresh" FontSize="12" Padding="10,4" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-        </Grid>
-        <UniformGrid Columns="3" Margin="-6,4,-6,8">
-          <StackPanel Margin="6,0"><TextBlock x:Name="LL" Style="{StaticResource Muted}" Text="@left"/><TextBlock x:Name="LT" Text="–" FontSize="24" FontWeight="SemiBold"/><ProgressBar x:Name="LB" Margin="0,4"/><TextBlock x:Name="LN" Style="{StaticResource Muted}"/></StackPanel>
-          <StackPanel x:Name="CellR" Margin="6,0"><TextBlock Style="{StaticResource Muted}" Text="@right"/><TextBlock x:Name="RT" Text="–" FontSize="24" FontWeight="SemiBold"/><ProgressBar x:Name="RB" Margin="0,4"/><TextBlock x:Name="RN" Style="{StaticResource Muted}"/></StackPanel>
-          <StackPanel x:Name="CellC" Margin="6,0"><TextBlock Style="{StaticResource Muted}" Text="@case"/><TextBlock x:Name="CT" Text="–" FontSize="24" FontWeight="SemiBold"/><ProgressBar x:Name="CB" Margin="0,4"/><TextBlock x:Name="CN" Style="{StaticResource Muted}"/></StackPanel>
-        </UniformGrid>
-        <TextBlock x:Name="TxtBatt" Style="{StaticResource Muted}" Text="@updating"/>
+      <StackPanel x:Name="Buds" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
+          <StackPanel x:Name="CellL" Width="92" ToolTip="@left" Background="Transparent">
+            <Viewbox Height="66"><Canvas x:Name="BudL" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudLMove"/></Canvas.RenderTransform>
+              <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="1,0,0,1,-14.5,-8.5"/></Path.RenderTransform></Path>
+              <TextBlock Canvas.Top="3.6" Width="22" TextAlignment="Center" FontSize="7.5" FontWeight="SemiBold" Foreground="#8E929B" Text="L"/>
+            </Canvas></Viewbox>
+            <Grid x:Name="LRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
+              <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="LArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <TextBlock x:Name="LT" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border x:Name="LN" Background="#0B0B0D" Width="11" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5,0,0" Visibility="Collapsed"><Path Fill="#30D158" Data="M4.6,0 L0,6.6 H3.1 L2.3,11 L7,4.3 H3.9 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </Grid>
+          </StackPanel>
+          <StackPanel x:Name="CellR" Width="92" ToolTip="@right" Background="Transparent">
+            <Viewbox Height="66"><Canvas x:Name="BudR" Width="22" Height="46" Background="Transparent"><Canvas.RenderTransform><TranslateTransform x:Name="BudRMove"/></Canvas.RenderTransform>
+              <Path Fill="#F2F3F5" Data="M14.5,50 V20.5 C14.5,13 19.5,9 26,9 C32,9 36.5,12.3 36.5,17.6 C36.5,22.6 32.5,25.6 27.8,26 C24.4,26.3 22.4,27.8 22.2,30.6 V50 A3.85,3.85 0 0 1 14.5,50 Z"><Path.RenderTransform><MatrixTransform Matrix="-1,0,0,1,36.5,-8.5"/></Path.RenderTransform></Path>
+              <TextBlock Canvas.Top="3.6" Width="22" TextAlignment="Center" FontSize="7.5" FontWeight="SemiBold" Foreground="#8E929B" Text="R"/>
+            </Canvas></Viewbox>
+            <Grid x:Name="RRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
+              <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="RArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <TextBlock x:Name="RT" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border x:Name="RN" Background="#0B0B0D" Width="11" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5,0,0" Visibility="Collapsed"><Path Fill="#30D158" Data="M4.6,0 L0,6.6 H3.1 L2.3,11 L7,4.3 H3.9 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </Grid>
+          </StackPanel>
+          <StackPanel x:Name="CellC" Width="92" ToolTip="@case" Background="Transparent" Visibility="Collapsed">
+            <Grid Height="66"><Border Width="58" Height="48" CornerRadius="17" Background="#F2F3F5"><Grid><Border Height="1.5" Background="#8E929B" VerticalAlignment="Top" Margin="0,15,0,0"/><Ellipse Width="4" Height="4" Fill="#8E929B" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid></Border></Grid>
+            <Grid x:Name="CRing" Width="42" Height="42" Margin="0,14,0,0" Visibility="Hidden">
+              <Ellipse Stroke="#26262B" StrokeThickness="3.5"/><Path x:Name="CArc" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <TextBlock x:Name="CT" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border x:Name="CN" Background="#0B0B0D" Width="11" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-5,0,0" Visibility="Collapsed"><Path Fill="#30D158" Data="M4.6,0 L0,6.6 H3.1 L2.3,11 L7,4.3 H3.9 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </Grid>
+          </StackPanel>
+      </StackPanel>
+      <TextBlock x:Name="TxtName" Text="AirPods" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,20,0,0"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"><Ellipse x:Name="Lamp" Width="8" Height="8" Margin="0,2,7,0"/><TextBlock x:Name="TxtState" Style="{StaticResource Muted}" FontSize="13"/><TextBlock x:Name="CallIcon" Style="{StaticResource Icon}" FontSize="13" Margin="8,1,0,0" Padding="2" Text="&#xE720;" Visibility="Collapsed"/></StackPanel>
+      <Button x:Name="BtnConn" Background="#F2F3F5" Foreground="#0B0B0D" HorizontalAlignment="Center" MinWidth="150" Margin="0,18,0,0" Visibility="Collapsed"/>
+
+      <StackPanel x:Name="CallBox" Margin="0,12,0,0" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Text="@callsPoor"/>
+        <Button x:Name="BtnFix" Style="{StaticResource Link}" Foreground="#F2F3F5" HorizontalAlignment="Center" Padding="10,5" Content="@callsFix"/>
+      </StackPanel>
+
+      <TextBlock Style="{StaticResource Muted}" FontSize="13" Margin="12,22,0,8" Text="@output"/>
+      <Border Background="#18181B" CornerRadius="12" Padding="4"><StackPanel>
+        <StackPanel x:Name="OutList"/>
+        <Border Height="1" Background="#2A2A2F" Margin="12,4"/>
+        <Slider x:Name="Vol" Maximum="100" LargeChange="5" Margin="8,8,8,8" IsMoveToPointEnabled="True" AutomationProperties.Name="@volume"/>
       </StackPanel></Border>
 
-      <Border Style="{StaticResource Card}"><StackPanel>
-        <TextBlock Style="{StaticResource H}" Text="@mode"/>
-        <UniformGrid Columns="2" Margin="-4,0">
-          <RadioButton x:Name="RbMusic" GroupName="m" Margin="4,0"><StackPanel>
-            <TextBlock Text="🎵  @music" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="@musicSub"/>
-          </StackPanel></RadioButton>
-          <RadioButton x:Name="RbCall" GroupName="m" Margin="4,0"><StackPanel>
-            <TextBlock Text="🎤  @calls" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="@callsSub"/>
-          </StackPanel></RadioButton>
-        </UniformGrid>
-        <TextBlock x:Name="TxtQual" TextWrapping="Wrap" FontSize="13" Margin="0,12,0,0"/>
-      </StackPanel></Border>
-
-      </StackPanel><StackPanel Grid.Column="2">
-      <Border Style="{StaticResource Card}"><StackPanel>
-        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource H}" Text="@output"/><Ellipse x:Name="Lamp" Width="9" Height="9" Opacity="0" Margin="9,2,0,10"/></StackPanel>
-        <UniformGrid x:Name="OutList" Columns="2" Margin="-4,0"/>
-        <Grid Margin="0,6,0,0">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-          <Button x:Name="BtnMute" Content="🔊" Padding="10,6" AutomationProperties.Name="@mute"/>
-          <Slider x:Name="Vol" Grid.Column="1" Maximum="100" LargeChange="5" Margin="12,0" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="@volume"/>
-          <TextBlock x:Name="TxtVol" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right"/>
-        </Grid>
-        <StackPanel x:Name="PastBox" Margin="0,14,0,0" Visibility="Collapsed">
-          <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,4" Text="@recents"/>
-          <StackPanel x:Name="PastList"/>
-        </StackPanel>
-      </StackPanel></Border>
-
-      <Border Style="{StaticResource Card}"><StackPanel>
-        <Grid>
-          <TextBlock Style="{StaticResource H}" Text="@auto"/>
-          <CheckBox x:Name="ChkAuto" HorizontalAlignment="Right" VerticalAlignment="Top" AutomationProperties.Name="@auto"/>
-        </Grid>
-        <TextBlock Style="{StaticResource Muted}" Text="@autoSub"/>
-        <CheckBox x:Name="ChkTray" Style="{StaticResource Tick}" Margin="0,14,0,0" HorizontalAlignment="Left" Content="@minimize"/>
-      </StackPanel></Border>
-      </StackPanel></Grid>
-
-      <UniformGrid Columns="3" Margin="-4,12,-4,0">
-        <Button x:Name="BtnTest" Margin="4,0" Content="@playSound"/>
-        <Button x:Name="BtnPair" Margin="4,0" Content="@pair"/>
-        <Button x:Name="BtnSet" Margin="4,0" Content="@bluetooth"/>
-      </UniformGrid>
-      <TextBlock x:Name="TxtMsg" Style="{StaticResource Muted}" Margin="0,10,0,0" MinHeight="18"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+        <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Text="@auto"/>
+        <Button x:Name="BtnAuto" Style="{StaticResource Help}" AutomationProperties.Name="@autoSub"><Button.ToolTip><ToolTip x:Name="AutoTip"><TextBlock MaxWidth="260" TextWrapping="Wrap" LineHeight="18" Text="@autoSub"/></ToolTip></Button.ToolTip></Button>
+      </StackPanel>
+      <TextBlock x:Name="TxtMsg" Style="{StaticResource Muted}" TextAlignment="Center" Foreground="#F2F3F5" Margin="0,14,0,0" Visibility="Collapsed"/>
     </StackPanel>
 
-    <Border x:Name="PairPanel" Background="#0B0B0D" Visibility="Collapsed" Padding="28">
-      <StackPanel VerticalAlignment="Center" MaxWidth="480">
+    <Border x:Name="PairPanel" Background="#0B0B0D" Visibility="Collapsed" Padding="24">
+      <StackPanel VerticalAlignment="Center">
         <TextBlock Text="@pairTitle" FontSize="20" FontWeight="SemiBold"/>
         <TextBlock TextWrapping="Wrap" Margin="0,16,0,0" LineHeight="22" Text="1.  @pair1"/>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="2.  @pair2"/>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="3.  @pair3"/>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22" Text="4.  @pair4"/>
-        <Button x:Name="BtnPairGo" Background="#2F6FD0" Margin="0,24,0,0" Content="@continue"/>
+        <Button x:Name="BtnPairGo" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,24,0,0" Content="@continue"/>
         <TextBlock x:Name="TxtPair" TextWrapping="Wrap" Margin="0,14,0,0" MinHeight="44"/>
         <Button x:Name="BtnPairClose" Content="@cancel"/>
       </StackPanel>
     </Border>
 
-    <Border x:Name="SupportPanel" Background="#0B0B0D" Visibility="Collapsed" Padding="28">
-      <StackPanel VerticalAlignment="Center" MaxWidth="520">
+    <Border x:Name="SupportPanel" Background="#0B0B0D" Visibility="Collapsed" Padding="24">
+      <StackPanel VerticalAlignment="Center">
         <TextBlock Text="@support" FontSize="20" FontWeight="SemiBold"/>
         <TextBlock Margin="0,20,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s1q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s1a"/>
-        <TextBlock Margin="0,16,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s2q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s2a"/>
+        <TextBlock Margin="0,16,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s2q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s2a"/><TextBlock x:Name="TxtCalls" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0"/>
         <TextBlock Margin="0,16,0,4" FontWeight="SemiBold" TextWrapping="Wrap" Text="@s3q"/><TextBlock Style="{StaticResource Muted}" FontSize="13" Text="@s3a"/>
         <Button x:Name="BtnReport" Margin="0,24,0,0" Content="@report"/>
         <Button x:Name="BtnDiag" Margin="0,8,0,0" Content="@diagnostics"/>
-        <StackPanel Margin="0,14,0,10" HorizontalAlignment="Center"><TextBlock Style="{StaticResource Muted}" HorizontalAlignment="Center" Text="@reportAt"/><Button x:Name="BtnLink" Style="{StaticResource Link}" Foreground="#4C9BFF" Padding="8,4"/></StackPanel>
-        <Button x:Name="BtnSupportClose" Background="#2F6FD0" Margin="0,8,0,0" Content="@done"/>
+        <StackPanel Margin="0,14,0,10" HorizontalAlignment="Center"><TextBlock Style="{StaticResource Muted}" HorizontalAlignment="Center" Text="@reportAt"/><Button x:Name="BtnLink" Style="{StaticResource Link}" Foreground="#F2F3F5" Padding="8,4"/></StackPanel>
+        <Button x:Name="BtnSupportClose" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,8,0,0" Content="@done"/>
       </StackPanel>
     </Border>
 
-    <Border x:Name="DonatePanel" Background="#0B0B0D" Visibility="Collapsed" Padding="28">
+    <Border x:Name="DonatePanel" Background="#0B0B0D" Visibility="Collapsed" Padding="24">
       <StackPanel VerticalAlignment="Center">
         <TextBlock Text="@donateTitle" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-        <TextBlock Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,8" HorizontalAlignment="Center" Text="@donateSub"/>
-        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <Border Style="{StaticResource Card}"><DockPanel>
-            <Button x:Name="BtnCopyBtc" DockPanel.Dock="Bottom" Margin="0,12,0,0" Content="@copy"/>
-            <StackPanel><Image x:Name="CoinBtc" Width="64" Height="64" RenderOptions.BitmapScalingMode="NearestNeighbor"/><TextBlock Text="Bitcoin" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,8"/><TextBox x:Name="TxtBtc" Style="{StaticResource Address}"/></StackPanel>
-          </DockPanel></Border>
-          <Border Style="{StaticResource Card}" Grid.Column="2"><DockPanel>
-            <Button x:Name="BtnCopyLn" DockPanel.Dock="Bottom" Margin="0,12,0,0" Content="@copy"/>
-            <StackPanel><Image x:Name="CoinLn" Width="64" Height="64" RenderOptions.BitmapScalingMode="NearestNeighbor"/><TextBlock Text="Lightning" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,8"/><TextBox x:Name="TxtLn" Style="{StaticResource Address}"/></StackPanel>
-          </DockPanel></Border>
-        </Grid>
-        <Button x:Name="BtnDonateClose" Margin="0,16,0,0" Width="200" HorizontalAlignment="Center" Content="@done"/>
+        <TextBlock Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,8" TextAlignment="Center" Text="@donateSub"/>
+        <Border Style="{StaticResource Card}"><DockPanel>
+          <Button x:Name="BtnCopyBtc" DockPanel.Dock="Bottom" Margin="0,12,0,0" Content="@copy"/>
+          <Image x:Name="CoinBtc" DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+          <StackPanel><TextBlock Text="Bitcoin" FontWeight="SemiBold" Margin="2,0,0,2"/><TextBox x:Name="TxtBtc" Style="{StaticResource Address}" TextAlignment="Left"/></StackPanel>
+        </DockPanel></Border>
+        <Border Style="{StaticResource Card}"><DockPanel>
+          <Button x:Name="BtnCopyLn" DockPanel.Dock="Bottom" Margin="0,12,0,0" Content="@copy"/>
+          <Image x:Name="CoinLn" DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+          <StackPanel><TextBlock Text="Lightning" FontWeight="SemiBold" Margin="2,0,0,2"/><TextBox x:Name="TxtLn" Style="{StaticResource Address}" TextAlignment="Left"/></StackPanel>
+        </DockPanel></Border>
+        <Button x:Name="BtnDonateClose" Background="#F2F3F5" Foreground="#0B0B0D" Margin="0,16,0,0" Content="@done"/>
       </StackPanel>
     </Border>
   </Grid>

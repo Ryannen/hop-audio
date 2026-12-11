@@ -24,18 +24,23 @@ static class Bt {
     return paired.Contains(b[4].ToString("X2") + b[3].ToString("X2"));
   }
 
+  // Apple's proximity broadcast, if it comes from a model paired with this PC.
+  public static byte[] Packet(BluetoothLEAdvertisementReceivedEventArgs e) {
+    foreach (var m in e.Advertisement.ManufacturerData) {
+      if (m.CompanyId != 0x4C || m.Data.Length != 27) continue;
+      var b = new byte[27]; DataReader.FromBuffer(m.Data).ReadBytes(b);
+      if (b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) return b;
+    }
+    return null;
+  }
   // Reads the battery from Apple's public proximity broadcast.
   // Only the models paired with this PC count, so other people's are ignored; the strongest signal wins.
   public static Batt Scan(int ms, bool stopAtFirst = false) {
     byte[] best = null; int bestRssi = -80; object gate = new object();
     var w = new BluetoothLEAdvertisementWatcher(); w.ScanningMode = BluetoothLEScanningMode.Passive;
     w.Received += (s, e) => {
-      foreach (var m in e.Advertisement.ManufacturerData) {
-        if (m.CompanyId != 0x4C || m.Data.Length != 27) continue;
-        var b = new byte[27]; DataReader.FromBuffer(m.Data).ReadBytes(b);
-        if (b[0] != 7 || b[1] != 0x19 || b[2] != 1 || !Mine(b)) continue;
-        lock (gate) { if (e.RawSignalStrengthInDBm >= bestRssi) { bestRssi = e.RawSignalStrengthInDBm; best = b; } }
-      }
+      var b = Packet(e); if (b == null) return;
+      lock (gate) { if (e.RawSignalStrengthInDBm >= bestRssi) { bestRssi = e.RawSignalStrengthInDBm; best = b; } }
     };
     w.Start();
     for (int t = 0; t < ms; t += 100) { Thread.Sleep(100); if (stopAtFirst) lock (gate) { if (best != null) break; } }
@@ -53,11 +58,7 @@ static class Bt {
     ear = new BluetoothLEAdvertisementWatcher(); ear.ScanningMode = BluetoothLEScanningMode.Passive;
     ear.Received += (s, e) => {
       if (e.RawSignalStrengthInDBm < -78) return;
-      foreach (var m in e.Advertisement.ManufacturerData) {
-        if (m.CompanyId != 0x4C || m.Data.Length != 27) continue;
-        var b = new byte[27]; DataReader.FromBuffer(m.Data).ReadBytes(b);
-        if (b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) { use = b[10]; Interlocked.Exchange(ref seen, DateTime.UtcNow.Ticks); }
-      }
+      var b = Packet(e); if (b != null) { use = b[10]; Interlocked.Exchange(ref seen, DateTime.UtcNow.Ticks); }
     };
     ear.Start();
   }
