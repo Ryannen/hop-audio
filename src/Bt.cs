@@ -29,7 +29,7 @@ static class Bt {
     foreach (var m in e.Advertisement.ManufacturerData) {
       if (m.CompanyId != 0x4C) continue;
       var b = new byte[m.Data.Length]; DataReader.FromBuffer(m.Data).ReadBytes(b);
-      for (int i = 0; i + 1 < b.Length; i += 2 + b[i + 1]) if (b[i] == 0x10 && b[i + 1] >= 1 && i + 2 < b.Length) Phone.Hear(e.BluetoothAddress, e.RawSignalStrengthInDBm, b[i + 2] >> 4); // an iPhone, or another Apple device
+      for (int i = 0; i + 1 < b.Length; i += 2 + b[i + 1]) if (b[i] == 0x10 && b[i + 1] >= 1 && i + 2 < b.Length) Phone.Hear(e.BluetoothAddress, e.RawSignalStrengthInDBm, b[i + 2]); // an iPhone, or another Apple device
       if (b.Length == 27 && b[0] == 7 && b[1] == 0x19 && b[2] == 1 && Mine(b)) { Phone.Air(e.RawSignalStrengthInDBm); if (e.RawSignalStrengthInDBm > -78) Tell(b); return b; }
     }
     return null;

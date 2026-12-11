@@ -1,30 +1,57 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Hop icon"></p>
 <h1 align="center">Hop</h1>
-<p align="center">Connect AirPods to a Windows PC. For real.</p>
+<p align="center">Your AirPods follow your hands.</p>
 <p align="center"><img src="docs/hop.gif" width="400" alt="Hop pairing, connecting and following the AirPods in and out of your ears"></p>
 
-Hop is an app I made to (actually) connect AirPods to a Windows PC.
+**Touch your PC, and your AirPods come to it.**
 
-I had already tried other apps, but I always had problems and they never worked the way I wanted. The AirPods disconnected for no apparent reason, the microphone didn't work, and other times I just couldn't connect them at all, with clunky procedures.
+**Pick up your iPhone, and your PC lets them go.**
 
-I tried to recreate an experience that's as smooth as possible, both when switching between input/output devices on Windows and between Apple devices. Of course it's hard to get the same immediacy, and there may still be some friction.
+That's it. That's the app.
 
-## An app with an obsession
+## Five steps to hear a song
 
-Pair your AirPods once. From then on, Hop wants just one thing: to have them connected and working.
+Between an iPhone and a Mac, AirPods just follow you. You never think about it.
 
-- **Obsessed with staying connected.** Type, move the mouse, wake the PC or open the lid, and Hop goes and gets your AirPods, even if your iPhone is playing music. It only lets go when you click **Disconnect** or lock the PC, and it leaves phone calls alone.
-- **Obsessed with your ears.** Left, right or both: Hop shows which AirPods you're wearing. Take one out and the sound moves to the PC. Put it back and it returns.
-- **Obsessed with speed.** Choose the AirPods microphone in the app you call with and you're in call mode. Hang up and full quality is back in a few seconds. A small microphone shows when you're in a call.
-- **Obsessed with simplicity.** No button unless you need it. Your AirPods, their battery, where the sound goes. That's it.
-- **Obsessed with your PC, whatever it is.** It checks how well your Bluetooth handles calls. If it can do better, it finds the right driver for your adapter and installs it with one click. If it can't, it tells you.
-- **Obsessed with never leaving you without sound.** When in doubt, the sound stays on. If Hop closes or crashes, it puts everything back as it was.
+Then you sit down at a Windows PC. You open Settings. You open Bluetooth. You look for your AirPods. You click Connect. You wait. And sometimes it works.
 
-It works with whatever you use: calls, lessons, browsers, music, videos, games. There's nothing to set up in each app.
+Every day. For a pair of headphones that were made to have no wires.
 
-Available in English, Italian, French, Spanish, Chinese and Japanese. It follows the language of Windows, or English if yours isn't there yet.
+## The best button is no button
+
+I could have made a better Connect button. But you'd still have to look for it.
+
+Your hands already say what you want. When you reach for the mouse, you want your PC. When you unlock your iPhone, you want your iPhone. So Hop watches for that, and nothing else.
+
+Move the mouse, press a key, open the lid: your AirPods come to the PC in a few seconds, even if your iPhone is playing. Unlock your iPhone or iPad: the PC pauses and lets go at once, even in the middle of a film.
+
+The last thing you touched wins. Except during a call, because nobody should ever lose a call to a pair of headphones.
+
+## How does it know?
+
+Your iPhone is already saying it. All day long, over Bluetooth, it tells the devices around it whether it's locked or in use.
+
+Hop listens. It doesn't connect to your iPhone, doesn't send it anything, and there's no app to install on it.
+
+## One more thing
+
+Take an AirPod out, and the sound moves to the PC. Put it back, and it returns.
+
+## It's one file
+
+A quarter of a megabyte. No installer, no account, no driver to make it work. Hop uses the Bluetooth you already have: if Hop stops, your Bluetooth keeps working and your sound goes back as it was.
+
+Calls, lessons, music, videos, games: it works with whatever you use, with nothing to set up. In English, Italian, French, Spanish, Chinese and Japanese.
+
+## What it doesn't do
+
+Focus means saying no. Hop doesn't switch noise cancellation, because pressing and holding the stem already does. It doesn't give you a stereo microphone, because on Windows that takes a driver. There are apps that do both, and if that's what you need, use one of those.
+
+Hop does one thing: your AirPods, where you are. Every version has to get through dozens of simulated everyday situations before it reaches you, from lost connections to calls that start at the wrong moment.
 
 ## Install
+
+> This page describes Hop 0.3.0, coming soon. The version you can download today, 0.2.0, doesn't let go when you pick up your iPhone yet.
 
 You need Windows 11 (64-bit) and Bluetooth. Nothing else to install, no administrator rights (only to update the Bluetooth driver, if you want to).
 
@@ -37,6 +64,7 @@ Hop starts with Windows, so your AirPods follow you without opening anything. To
 ## Good to know
 
 - So far it's only been tested on my PC, with AirPods Pro 2 (USB-C). It should work with other PCs and other AirPods too, but I can't test them myself: if yours are different, let me know how it goes.
+- Hop lets go when an iPhone or iPad near you is unlocked, and it can't tell whose it is: it only goes by how strong the signal is. If somebody next to you unlocks theirs, touch your PC and the AirPods come back. I've tried it with one iPhone and one iPad, and Macs don't count yet. Apple doesn't document these signals, so an update could change them.
 - While an app uses the AirPods microphone, the sound gets worse: 16 kHz mono instead of 48 kHz stereo. It's a Bluetooth limit on Windows, I can't fix it. Hop goes back to full quality as soon as the microphone is free.
 - For the best sound during a call too, choose the PC microphone in that app.
 - Some apps keep the microphone busy even when you mute yourself. The sound goes back to full quality when the call ends.
@@ -62,12 +90,12 @@ Please [report it here](https://github.com/ryannen/hop-audio/issues/new?template
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user, except for the model of your Bluetooth adapter, to check for a newer driver. There are three cases. **Report a Problem…** opens GitHub in your browser with the technical details already filled in: you see them before sending. **Update Bluetooth…** looks up your Bluetooth adapter's model in Microsoft's catalog, and Hop does the same on its own about once a month, when you open it. If there's no driver, **Search the Web…** opens Google with the models of your adapter and PC, only if you click it. Hop doesn't record anything. It reads the battery, and whether they're in your ears, from the Bluetooth signal your AirPods already broadcast. It never opens the microphone. Settings are kept in the registry, under `HKCU\Software\Hop`.
+This program will not transfer any information to other networked systems unless specifically requested by the user, except for the model of your Bluetooth adapter, to check for a newer driver, and a daily look at GitHub, to check for a newer Hop. There are four cases. **Report a Problem…** opens GitHub in your browser with the technical details already filled in: you see them before sending. **Update Bluetooth…** looks up your Bluetooth adapter's model in Microsoft's catalog, and Hop does the same on its own about once a month, when you open it. If there's no driver, **Search the Web…** opens Google with the models of your adapter and PC, only if you click it. **Check for Updates…** asks GitHub for the list of Hop versions, and Hop does the same on its own once a day, without sending anything about you. Hop doesn't record what you do or hear: it only keeps a small diary of its own connections and errors, with no names or addresses, in `%LOCALAPPDATA%\Hop`. A summary goes into a report, if you send one. It reads the battery, and whether they're in your ears, from the Bluetooth signal your AirPods already broadcast. From the signals that iPhones and iPads already broadcast, it notices when one near you is unlocked, and forgets it at once. It never opens the microphone. Settings are kept in the registry, under `HKCU\Software\Hop`.
 
 ## Uninstall
 
 1. Right-click the icon near the clock and choose **Quit**.
-2. Delete `Hop.exe`. To remove what's left: `reg delete HKCU\Software\Hop /f` and `reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Hop /f`
+2. Delete `Hop.exe`. To remove what's left: `reg delete HKCU\Software\Hop /f` and `reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Hop /f`, and the folder `%LOCALAPPDATA%\Hop`
 
 ## Build it yourself
 
